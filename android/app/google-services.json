@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "934964582196",
+    "project_id": "calc-db394",
+    "storage_bucket": "calc-db394.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:934964582196:android:d630c6cab3012ad8787761",
+        "android_client_info": {
+          "package_name": "com.example.tiez"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDjwNahEtgLcb8I4fTK8wI24gW1Eew5b8U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
