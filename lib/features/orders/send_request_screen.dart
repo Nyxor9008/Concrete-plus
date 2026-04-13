@@ -6,10 +6,10 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:tiez/data/models/calculation_result.dart';
 
@@ -34,7 +34,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
   // ── الخدمات ──────────────────────────────────────────────
   final _requestService = RequestService();
   final _supplierService = SupplierService();
-  final _mapController = MapController();
+  late final MapController _mapController;
   final _notesCtrl = TextEditingController();
 
   // ── الحالة ───────────────────────────────────────────────
@@ -51,15 +51,16 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
   
 
   @override
-  void initState() {
+  initState() {
     super.initState();
+    _mapController = MapController();
     _loadSuppliers();
   }
 
   @override
   void dispose() {
     _notesCtrl.dispose();
-    _mapController.dispose();
+    _mapController?.dispose();
     super.dispose();
   }
 
@@ -74,60 +75,108 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
     });
   }
 
-  // ── تحديد الموقع الحالي ──────────────────────────────────
-  Future<void> _getCurrentLocation() async {
-    setState(() => _locating = true);
+  // ── تحديث الموقع وترجمة الإحداثيات ───────────────────────
+  Future<void> _updateLocation(LatLng newLoc, {bool animateZoom = false}) async {
+    String address = '${newLoc.latitude.toStringAsFixed(5)}, ${newLoc.longitude.toStringAsFixed(5)}';
     try {
-      // طلب الإذن
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.deniedForever) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('يرجى تفعيل صلاحية الموقع من الإعدادات',
-                style: GoogleFonts.cairo()),
-            backgroundColor: AppTheme.error,
-          ));
+      final placemarks = await placemarkFromCoordinates(newLoc.latitude, newLoc.longitude);
+      if (placemarks.isNotEmpty) {
+        final p = placemarks.first;
+        final List<String> parts = [];
+        
+        // بناء العنوان بذكاء لتجنب التكرار
+        if (p.street != null && p.street!.isNotEmpty && p.street != 'Unnamed Road') {
+          parts.add(p.street!);
         }
-        return;
-      }
-
-      // جلب الموقع
-      final pos = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-      );
-      final newLoc = LatLng(pos.latitude, pos.longitude);
-
-      // تحويل إحداثيات → اسم عنوان
-      String address = '${pos.latitude.toStringAsFixed(4)}, ${pos.longitude.toStringAsFixed(4)}';
-      try {
-        final placemarks = await placemarkFromCoordinates(
-            pos.latitude, pos.longitude);
-        if (placemarks.isNotEmpty) {
-          final p = placemarks.first;
-          final parts = [
-            p.subLocality,
-            p.locality,
-            p.administrativeArea,
-          ].where((s) => s != null && s.isNotEmpty).toList();
-          if (parts.isNotEmpty) address = parts.join('، ');
+        if (p.subLocality != null && p.subLocality!.isNotEmpty && !address.contains(p.subLocality!)) {
+          parts.add(p.subLocality!);
         }
-      } catch (_) {
-        // نستمر بالإحداثيات الرقمية إذا فشل الـ geocoding
+        if (p.locality != null && p.locality!.isNotEmpty && !address.contains(p.locality!)) {
+          parts.add(p.locality!);
+        }
+        if (p.administrativeArea != null && p.administrativeArea!.isNotEmpty) {
+          parts.add(p.administrativeArea!);
+        }
+        
+        if (parts.isNotEmpty) {
+          address = parts.toSet().join('، '); // التأكد من الفرادة النهائية
+        }
       }
+    } catch (_) {}
 
-      if (!mounted) return;
-      setState(() {
-        _selectedLocation = newLoc;
-        _locationAddress = address;
-      });
-      _mapController.move(newLoc, 15.0);
+    if (!mounted) return;
+    setState(() {
+      _selectedLocation = newLoc;
+      _locationAddress = address;
+    });
+
+    if (animateZoom) {
+      _mapController.move(LatLng(newLoc.latitude, newLoc.longitude), 18.0);
+    } else {
+      _mapController.move(LatLng(newLoc.latitude, newLoc.longitude), _mapController.camera.zoom);
+    }
+  }
+
+  // ── البحث عن موقع بالاسم ──────────────────────────────────
+  Future<void> _searchLocation(String query) async {
+    if (query.trim().isEmpty) return;
+    setState(() => _locating = true);
+    
+    // إخفاء لوحة المفاتيح
+    FocusScope.of(context).unfocus();
+
+    try {
+      final locations = await locationFromAddress(query);
+      if (locations.isNotEmpty) {
+        final loc = locations.first;
+        await _updateLocation(LatLng(loc.latitude, loc.longitude), animateZoom: true);
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('تعذّر تحديد الموقع: $e', style: GoogleFonts.cairo()),
+          content: Text('لم يتم العثور على الموقع المطلوب', style: GoogleFonts.cairo()),
+          backgroundColor: AppTheme.error,
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  // ── تحديد الموقع الحالي ──────────────────────────────────
+  Future<void> _getCurrentLocation() async {
+    if (_locating) return; // منع توالي الطلبات عند النقر المتعدد
+    
+    setState(() => _locating = true);
+    try {
+      // 1. جلب آخر موقع معروف (استجابة فورية)
+      final lastPos = await Geolocator.getLastKnownPosition();
+      if (lastPos != null) {
+        await _updateLocation(LatLng(lastPos.latitude, lastPos.longitude), animateZoom: true);
+      }
+
+      // 2. التحقق من الصلاحيات
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) throw 'تم رفض الصلاحية';
+      }
+      
+      if (permission == LocationPermission.deniedForever) {
+        throw 'الصلاحية مرفوضة نهائياً، يرجى تفعيلها من الإعدادات';
+      }
+
+      // 3. جلب الموقع الحالي بدقة متوسطة (أسرع بكثير من العالية)
+      final pos = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.medium,
+        timeLimit: const Duration(seconds: 8), // مهلة زمنية لعدم التعليق
+      );
+      
+      await _updateLocation(LatLng(pos.latitude, pos.longitude), animateZoom: true);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('$e', style: GoogleFonts.cairo()),
           backgroundColor: AppTheme.error,
         ));
       }
@@ -195,14 +244,17 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primaryColor = theme.textTheme.bodyLarge?.color ?? Colors.white;
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0D1117),
+        backgroundColor: theme.scaffoldBackgroundColor,
         body: SafeArea(
           child: Column(
             children: [
-              _buildHeader(),
+              _buildHeader(primaryColor),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(20),
@@ -210,35 +262,35 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // 1. نوع الخدمة
-                      _buildSectionTitle('🔧 نوع الخدمة'),
+                      _buildSectionTitle('🔧 نوع الخدمة', primaryColor),
                       const SizedBox(height: 12),
-                      _buildServiceTypeSelector(),
+                      _buildServiceTypeSelector(primaryColor),
                       const SizedBox(height: 24),
 
                       // 2. المورد
-                      _buildSectionTitle('🏢 اختر المورد'),
+                      _buildSectionTitle('🏢 اختر المورد', primaryColor),
                       const SizedBox(height: 12),
-                      _buildSupplierDropdown(),
+                      _buildSupplierDropdown(theme, primaryColor),
                       const SizedBox(height: 24),
 
                       // 3. الكميات (من الحاسبة)
                       if (widget.quantities != null) ...[
-                        _buildSectionTitle('📊 الكميات المطلوبة'),
+                        _buildSectionTitle('📊 الكميات المطلوبة', primaryColor),
                         const SizedBox(height: 12),
-                        _buildQuantitiesCard(),
+                        _buildQuantitiesCard(primaryColor),
                         const SizedBox(height: 24),
                       ],
 
                       // 4. الموقع
-                      _buildSectionTitle('📍 موقع المشروع'),
+                      _buildSectionTitle('📍 موقع المشروع', primaryColor),
                       const SizedBox(height: 12),
-                      _buildLocationSection(),
+                      _buildLocationSection(theme, primaryColor),
                       const SizedBox(height: 24),
 
                       // 5. الملاحظات
-                      _buildSectionTitle('📝 ملاحظات إضافية'),
+                      _buildSectionTitle('📝 ملاحظات إضافية', primaryColor),
                       const SizedBox(height: 12),
-                      _buildNotesField(),
+                      _buildNotesField(theme, primaryColor),
                       const SizedBox(height: 32),
 
                       // زر الإرسال
@@ -256,7 +308,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
   }
 
   // ── الرأسية ───────────────────────────────────────────────
-  Widget _buildHeader() {
+  Widget _buildHeader(Color primaryColor) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
       child: Row(
@@ -266,17 +318,17 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
             child: Container(
               width: 40, height: 40,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.08),
+                color: primaryColor.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.arrow_forward_ios_rounded,
-                  color: Colors.white, size: 18),
+              child: Icon(Icons.arrow_forward_ios_rounded,
+                  color: primaryColor, size: 18),
             ),
           ),
           const SizedBox(width: 16),
           Text('طلب خدمة جديد',
               style: GoogleFonts.cairo(
-                color: Colors.white,
+                color: primaryColor,
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
               )),
@@ -286,17 +338,17 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
   }
 
   // ── عنوان القسم ───────────────────────────────────────────
-  Widget _buildSectionTitle(String title) {
+  Widget _buildSectionTitle(String title, Color primaryColor) {
     return Text(title,
         style: GoogleFonts.cairo(
-          color: Colors.white,
+          color: primaryColor,
           fontSize: 15,
           fontWeight: FontWeight.w700,
         ));
   }
 
   // ── اختيار نوع الخدمة ────────────────────────────────────
-  Widget _buildServiceTypeSelector() {
+  Widget _buildServiceTypeSelector(Color primaryColor) {
     return Row(
       children: ServiceRequestType.values.map((type) {
         final isSelected = _selectedType == type;
@@ -311,12 +363,12 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
               decoration: BoxDecoration(
                 color: isSelected
                     ? AppTheme.accent.withOpacity(0.15)
-                    : Colors.white.withOpacity(0.04),
+                    : primaryColor.withOpacity(0.04),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: isSelected
                       ? AppTheme.accent
-                      : Colors.white.withOpacity(0.1),
+                      : primaryColor.withOpacity(0.1),
                   width: isSelected ? 2 : 1,
                 ),
               ),
@@ -327,7 +379,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                   const SizedBox(height: 8),
                   Text(type.label,
                       style: GoogleFonts.cairo(
-                        color: isSelected ? AppTheme.accent : Colors.white,
+                        color: isSelected ? AppTheme.accent : primaryColor,
                         fontSize: 12,
                         fontWeight: isSelected
                             ? FontWeight.w700
@@ -337,7 +389,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
                   const SizedBox(height: 4),
                   Text(type.description,
                       style: GoogleFonts.cairo(
-                        color: Colors.white.withOpacity(0.4),
+                        color: primaryColor.withOpacity(0.4),
                         fontSize: 10,
                       ),
                       textAlign: TextAlign.center),
@@ -351,13 +403,14 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
   }
 
   // ── اختيار المورد ────────────────────────────────────────
-  Widget _buildSupplierDropdown() {
+  Widget _buildSupplierDropdown(ThemeData theme, Color primaryColor) {
     if (_loadingSuppliers) {
       return Container(
         height: 60,
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.05),
+          color: theme.cardColor,
           borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: theme.dividerColor),
         ),
         child: const Center(
             child: CircularProgressIndicator(
@@ -369,25 +422,25 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.05),
+          color: theme.cardColor,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white.withOpacity(0.1)),
+          border: Border.all(color: theme.dividerColor),
         ),
         child: Text('لا يوجد موردون نشطون حالياً',
             style: GoogleFonts.cairo(
-                color: Colors.white.withOpacity(0.5), fontSize: 13)),
+                color: primaryColor.withOpacity(0.5), fontSize: 13)),
       );
     }
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: theme.cardColor,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: _selectedSupplier != null
               ? AppTheme.accent.withOpacity(0.5)
-              : Colors.white.withOpacity(0.1),
+              : theme.dividerColor,
         ),
       ),
       child: DropdownButtonHideUnderline(
@@ -395,17 +448,17 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
           value: _selectedSupplier,
           hint: Text('اختر المورد...',
               style: GoogleFonts.cairo(
-                  color: Colors.white.withOpacity(0.4), fontSize: 14)),
+                  color: primaryColor.withOpacity(0.4), fontSize: 14)),
           isExpanded: true,
-          dropdownColor: const Color(0xFF1A2332),
+          dropdownColor: theme.cardColor,
           icon: Icon(Icons.expand_more_rounded,
-              color: Colors.white.withOpacity(0.5)),
+              color: primaryColor.withOpacity(0.5)),
           items: _suppliers.map((supplier) {
             return DropdownMenuItem(
               value: supplier,
               child: Text(supplier.fullName,
                   style: GoogleFonts.cairo(
-                      color: Colors.white, fontSize: 14)),
+                      color: primaryColor, fontSize: 14)),
             );
           }).toList(),
           onChanged: (v) => setState(() => _selectedSupplier = v),
@@ -415,7 +468,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
   }
 
   // ── عرض الكميات من الحاسبة ───────────────────────────────
-  Widget _buildQuantitiesCard() {
+  Widget _buildQuantitiesCard(Color primaryColor) {
     final q = widget.quantities!;
     return Container(
       padding: const EdgeInsets.all(16),
@@ -439,17 +492,17 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
               _QuantityChip(
                   icon: '🏗️',
                   value: '${q.concreteWithWaste} م³',
-                  label: 'خرسانة'),
+                  label: 'خرسانة', primaryColor: primaryColor),
               const SizedBox(width: 8),
               _QuantityChip(
                   icon: '🏭',
                   value: '${q.cementBags.ceil()} كيس',
-                  label: 'أسمنت'),
+                  label: 'أسمنت', primaryColor: primaryColor),
               const SizedBox(width: 8),
               _QuantityChip(
                   icon: '🔩',
                   value: '${q.steelTons} طن',
-                  label: 'حديد'),
+                  label: 'حديد', primaryColor: primaryColor),
             ],
           ),
         ],
@@ -457,60 +510,55 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
     );
   }
 
-  // ── قسم الموقع (خريطة + زر) ─────────────────────────────
-  Widget _buildLocationSection() {
+  // ── قسم الموقع (خريطة + بحث + زر) ─────────────────────────────
+  Widget _buildLocationSection(ThemeData theme, Color primaryColor) {
     return Column(
       children: [
-        // عنوان الموقع المحدد
+        // تفاصيل الموقع المحدد
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.05),
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(14)),
-            border: Border.all(color: Colors.white.withOpacity(0.1)),
+            color: theme.cardColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+            border: Border.all(color: theme.dividerColor),
           ),
           child: Row(
             children: [
-              const Icon(Icons.location_on_rounded,
-                  color: AppTheme.accent, size: 18),
+              const Icon(Icons.my_location_rounded, color: AppTheme.accent, size: 18),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(_locationAddress,
                     style: GoogleFonts.cairo(
-                      color: Colors.white,
-                      fontSize: 13,
+                      color: primaryColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     )),
               ),
               GestureDetector(
                 onTap: _locating ? null : _getCurrentLocation,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: AppTheme.accent.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                        color: AppTheme.accent.withOpacity(0.5)),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: AppTheme.accent.withOpacity(0.5)),
                   ),
                   child: _locating
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(
-                              color: AppTheme.accent, strokeWidth: 2))
+                          child: CircularProgressIndicator(color: AppTheme.accent, strokeWidth: 2))
                       : Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.my_location_rounded,
-                                color: AppTheme.accent, size: 14),
+                             const Icon(Icons.gps_fixed_rounded, color: AppTheme.accent, size: 14),
                             const SizedBox(width: 4),
-                            Text('موقعي',
+                            Text('تحديث موقعي',
                                 style: GoogleFonts.cairo(
                                   color: AppTheme.accent,
                                   fontSize: 11,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w700,
                                 )),
                           ],
                         ),
@@ -520,84 +568,38 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
           ),
         ),
 
-        // الخريطة
+        // الخريطة الأساسية (باستخدام FlutterMap لتجنب مشاكل مفتاح Google Maps)
         ClipRRect(
-          borderRadius:
-              const BorderRadius.vertical(bottom: Radius.circular(14)),
+          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(14)),
           child: SizedBox(
-            height: 220,
+            height: 300,
             child: FlutterMap(
               mapController: _mapController,
               options: MapOptions(
                 initialCenter: _selectedLocation,
-                initialZoom: 13.0,
-                onTap: (_, latLng) async {
-                  // عند الضغط على الخريطة يتغير الموقع
-                  String address =
-                      '${latLng.latitude.toStringAsFixed(4)}, ${latLng.longitude.toStringAsFixed(4)}';
-                  try {
-                    final placemarks = await placemarkFromCoordinates(
-                        latLng.latitude, latLng.longitude);
-                    if (placemarks.isNotEmpty) {
-                      final p = placemarks.first;
-                      final parts = [
-                        p.subLocality,
-                        p.locality,
-                        p.administrativeArea,
-                      ]
-                          .where(
-                              (s) => s != null && s.isNotEmpty)
-                          .toList();
-                      if (parts.isNotEmpty) address = parts.join('، ');
-                    }
-                  } catch (_) {}
-                  setState(() {
-                    _selectedLocation = latLng;
-                    _locationAddress = address;
-                  });
+                initialZoom: 14.0,
+                onTap: (tapPosition, point) {
+                  _updateLocation(LatLng(point.latitude, point.longitude));
                 },
               ),
               children: [
-                // طبقة بلاطات OpenStreetMap
                 TileLayer(
-                  urlTemplate:
-                      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.tiez.app',
+                  // استخدام روابط خرائط جوجل (القمر الصناعي الهجين) لضمان رؤية حقيقية وواضحة
+                  urlTemplate: 'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+                  userAgentPackageName: 'com.example.tiez',
                 ),
-                // طبقة علامة الموقع
                 MarkerLayer(
                   markers: [
                     Marker(
-                      point: _selectedLocation,
-                      width: 48,
-                      height: 48,
-                      child: Column(
+                      point: LatLng(_selectedLocation.latitude, _selectedLocation.longitude),
+                      width: 60,
+                      height: 60,
+                      child: const Column(
                         children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: AppTheme.accent,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color:
-                                      AppTheme.accent.withOpacity(0.5),
-                                  blurRadius: 12,
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.location_on_rounded,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                          ),
-                          // ذيل الدبوس
-                          Container(
-                            width: 3,
-                            height: 12,
-                            color: AppTheme.accent,
+                          Icon(
+                            Icons.location_on_rounded,
+                            color: Colors.red,
+                            size: 45,
                           ),
                         ],
                       ),
@@ -612,9 +614,9 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
         // إرشاد للمستخدم
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text('اضغط على الخريطة لتغيير الموقع',
+          child: Text('يمكنك سحب الخريطة والضغط على أي نقطة لاختيار الموقع بدقة',
               style: GoogleFonts.cairo(
-                color: Colors.white.withOpacity(0.3),
+                color: primaryColor.withOpacity(0.4),
                 fontSize: 11,
               )),
         ),
@@ -623,17 +625,17 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
   }
 
   // ── حقل الملاحظات ─────────────────────────────────────────
-  Widget _buildNotesField() {
+  Widget _buildNotesField(ThemeData theme, Color primaryColor) {
     return TextField(
       controller: _notesCtrl,
       maxLines: 3,
-      style: GoogleFonts.cairo(color: Colors.white, fontSize: 14),
+      style: GoogleFonts.cairo(color: primaryColor, fontSize: 14),
       decoration: InputDecoration(
         hintText: 'اكتب أي تفاصيل إضافية عن طلبك...',
         hintStyle: GoogleFonts.cairo(
-            color: Colors.white.withOpacity(0.3), fontSize: 14),
+            color: primaryColor.withOpacity(0.3), fontSize: 14),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.05),
+        fillColor: theme.cardColor,
         contentPadding: const EdgeInsets.all(16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -642,7 +644,7 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide:
-              BorderSide(color: Colors.white.withOpacity(0.1)),
+              BorderSide(color: theme.dividerColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -707,8 +709,9 @@ class _SendRequestScreenState extends State<SendRequestScreen> {
 // ── شريحة كمية صغيرة ─────────────────────────────────────────
 class _QuantityChip extends StatelessWidget {
   final String icon, value, label;
+  final Color primaryColor;
   const _QuantityChip(
-      {required this.icon, required this.value, required this.label});
+      {required this.icon, required this.value, required this.label, required this.primaryColor});
 
   @override
   Widget build(BuildContext context) {
@@ -716,8 +719,9 @@ class _QuantityChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.05),
+          color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Theme.of(context).dividerColor),
         ),
         child: Column(
           children: [
@@ -731,7 +735,7 @@ class _QuantityChip extends StatelessWidget {
                 )),
             Text(label,
                 style: GoogleFonts.cairo(
-                  color: Colors.white.withOpacity(0.4),
+                  color: primaryColor.withOpacity(0.6),
                   fontSize: 10,
                 )),
           ],

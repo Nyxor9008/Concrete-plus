@@ -172,6 +172,37 @@ class NotificationService {
     );
   }
 
+  // ── إشعار إرسال بريد (تحقق/نسيان كلمة مرور) ───────────────────
+  Future<void> showAuthEmailNotification({
+    required String title,
+    required String body,
+    int id = 1005,
+  }) async {
+    await init();
+
+    await _plugin.show(
+      id,
+      title,
+      body,
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          'auth_email_channel',
+          'رسائل التحقق',
+          channelDescription: 'إشعارات إرسال روابط التحقق وإعادة تعيين كلمة المرور',
+          importance: Importance.high,
+          priority: Priority.high,
+          color: const Color(0xFFBC8F24),
+          icon: '@mipmap/ic_launcher',
+        ),
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
+      ),
+    );
+  }
+
   // ── إلغاء إشعار معين ─────────────────────────────────────
   Future<void> cancel(int id) async => _plugin.cancel(id);
 

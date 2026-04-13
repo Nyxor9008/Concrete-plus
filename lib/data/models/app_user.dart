@@ -1,5 +1,5 @@
 // ============================================================
-// user_models.dart
+// app_user.dart  ✅ FIXED: emailVerified + photoUrl as real fields
 // Reference: https://firebase.google.com/docs/firestore/data-model
 // ============================================================
 
@@ -25,7 +25,7 @@ extension UserRoleLabel on UserRole {
   }
 }
 
-// ── Supplier Status — الحالات الأربع للمورد ──────────────────
+// ── Supplier Status ───────────────────────────────────────────
 enum SupplierStatus { pending, active, rejected, suspended }
 
 extension SupplierStatusLabel on SupplierStatus {
@@ -56,9 +56,11 @@ class AppUser {
   final String? phoneNumber;
   final DateTime createdAt;
   final bool isActive;
-
-  // فقط للموردين — null للمستخدمين العاديين والمدير
   final SupplierStatus? supplierStatus;
+
+  // ✅ حقول جديدة — مضافة كـ fields حقيقية وليس getters
+  final bool emailVerified;
+  final String? photoUrl;
 
   const AppUser({
     required this.uid,
@@ -69,6 +71,8 @@ class AppUser {
     required this.createdAt,
     required this.isActive,
     this.supplierStatus,
+    this.emailVerified = false, // ✅ القيمة الافتراضية false
+    this.photoUrl,              // ✅ اختياري
   });
 
   // ── Convenience ───────────────────────────────────────────────
@@ -76,13 +80,34 @@ class AppUser {
   bool get isSupplier => role == UserRole.supplier;
   bool get isClient   => role == UserRole.client;
 
-  // هل المورد مفعّل ويستطيع الدخول؟
   bool get isSupplierActive =>
       isSupplier && supplierStatus == SupplierStatus.active;
 
-  // هل ينتظر الموافقة؟
   bool get isPendingSupplier =>
       isSupplier && supplierStatus == SupplierStatus.pending;
+
+  // ── copyWith — للتحديث بدون إعادة بناء كامل ─────────────────
+  AppUser copyWith({
+    String? fullName,
+    String? phoneNumber,
+    String? photoUrl,
+    bool? emailVerified,
+    bool? isActive,
+    SupplierStatus? supplierStatus,
+  }) {
+    return AppUser(
+      uid: uid,
+      fullName: fullName ?? this.fullName,
+      email: email,
+      role: role,
+      phoneNumber: phoneNumber ?? this.phoneNumber,
+      createdAt: createdAt,
+      isActive: isActive ?? this.isActive,
+      supplierStatus: supplierStatus ?? this.supplierStatus,
+      emailVerified: emailVerified ?? this.emailVerified,
+      photoUrl: photoUrl ?? this.photoUrl,
+    );
+  }
 
   // ── Firestore serialization ───────────────────────────────────
   Map<String, dynamic> toFirestore() => {
@@ -94,6 +119,8 @@ class AppUser {
     'createdAt': Timestamp.fromDate(createdAt),
     'isActive': isActive,
     'supplierStatus': supplierStatus?.name,
+    'emailVerified': emailVerified, // ✅
+    'photoUrl': photoUrl,           // ✅
   };
 
   factory AppUser.fromFirestore(DocumentSnapshot doc) {
@@ -119,6 +146,8 @@ class AppUser {
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       isActive: data['isActive'] ?? true,
       supplierStatus: supplierStatus,
+      emailVerified: data['emailVerified'] ?? false, // ✅
+      photoUrl: data['photoUrl'],                    // ✅
     );
   }
 }

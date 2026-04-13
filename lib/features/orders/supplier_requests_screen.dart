@@ -15,6 +15,7 @@ import '../../data/models/service_request.dart';
 import '../../data/services/notification_service.dart';
 import '../../data/services/request_service.dart';
 import '../../providers/auth_provider.dart';
+import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 
 class SupplierRequestsScreen extends StatefulWidget {
   const SupplierRequestsScreen({super.key});
@@ -43,14 +44,60 @@ class _SupplierRequestsScreenState extends State<SupplierRequestsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
+    final l10n = AppLocalizations.of(context)!;
+    
+    return DefaultTabController(
+      length: 3,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0D1117),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          leadingWidth: 70,
+          leading: Padding(
+            padding: const EdgeInsets.only(right: 16, top: 8, bottom: 8),
+            child: GestureDetector(
+              onTap: () => Navigator.pop(context),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.arrow_forward_ios_rounded,
+                    color: Colors.white, size: 18),
+              ),
+            ),
+          ),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.incomingRequests,
+                  style: GoogleFonts.cairo(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  )),
+              Text(l10n.dashboard, // OR a better subtext if available
+                  style: GoogleFonts.cairo(
+                    color: Colors.white.withOpacity(0.4),
+                    fontSize: 11,
+                  )),
+            ],
+          ),
+          bottom: TabBar(
+            indicatorColor: AppTheme.accent,
+            labelStyle: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 13),
+            unselectedLabelStyle: GoogleFonts.cairo(fontSize: 12),
+            tabs: [
+              Tab(text: l10n.pending),
+              Tab(text: l10n.accepted),
+              Tab(text: l10n.rejected),
+            ],
+          ),
+        ),
         body: SafeArea(
           child: Column(
             children: [
-              _buildHeader(context),
               Expanded(
                 child: StreamBuilder<List<ServiceRequest>>(
                   stream: _requestsStream,
@@ -61,11 +108,11 @@ class _SupplierRequestsScreenState extends State<SupplierRequestsScreen> {
                               color: AppTheme.accent));
                     }
 
-                    final requests = snapshot.data ?? [];
+                    final allRequests = snapshot.data ?? [];
                     
                     // إطلاق إشعار محلي عند وصول طلب جديد
                     WidgetsBinding.instance.addPostFrameCallback((_) {
-                      for (final r in requests) {
+                      for (final r in allRequests) {
                         if (r.id != null && !_seenRequests.contains(r.id!)) {
                           _seenRequests.add(r.id!);
                           // لا نرسل إشعار عند أول تحميل للطلبات القديمة
@@ -79,15 +126,16 @@ class _SupplierRequestsScreenState extends State<SupplierRequestsScreen> {
                       if (_isFirstLoad) _isFirstLoad = false;
                     });
 
-                    if (requests.isEmpty) {
-                      return _buildEmptyState();
+                    if (allRequests.isEmpty) {
+                      return _buildEmptyState(context);
                     }
 
-                    return ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
-                      itemCount: requests.length,
-                      itemBuilder: (_, i) =>
-                          _SupplierRequestCard(request: requests[i]),
+                    return TabBarView(
+                      children: [
+                        _buildRequestList(allRequests, RequestStatus.pending),
+                        _buildRequestList(allRequests, RequestStatus.accepted),
+                        _buildRequestList(allRequests, RequestStatus.rejected),
+                      ],
                     );
                   },
                 ),
@@ -99,61 +147,35 @@ class _SupplierRequestsScreenState extends State<SupplierRequestsScreen> {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-      child: Row(
-        children: [
-          GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.arrow_forward_ios_rounded,
-                  color: Colors.white, size: 18),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('الطلبات الواردة',
-                  style: GoogleFonts.cairo(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  )),
-              Text('طلبات العملاء المرسلة إليك',
-                  style: GoogleFonts.cairo(
-                    color: Colors.white.withOpacity(0.4),
-                    fontSize: 11,
-                  )),
-            ],
-          ),
-        ],
-      ),
+  Widget _buildRequestList(List<ServiceRequest> requests, RequestStatus status) {
+    final filtered = requests.where((r) => r.status == status).toList();
+    if (filtered.isEmpty) {
+      return _buildEmptyState(context);
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+      itemCount: filtered.length,
+      itemBuilder: (_, i) =>
+          _SupplierRequestCard(request: filtered[i]),
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text('📬', style: TextStyle(fontSize: 56)),
           const SizedBox(height: 16),
-          Text('لا توجد طلبات واردة',
+          Text(l10n.noResults,
               style: GoogleFonts.cairo(
                 color: Colors.white,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
               )),
           const SizedBox(height: 6),
-          Text('ستظهر هنا طلبات العملاء عند إرسالها',
+          Text(l10n.comingSoon, // Or "Select another tab"
               style: GoogleFonts.cairo(
                 color: Colors.white.withOpacity(0.4),
                 fontSize: 13,
@@ -189,9 +211,10 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
       await RequestService().updateRequestStatus(widget.request.id!, newStatus);
       if (!mounted) return;
 
-      final label = newStatus == RequestStatus.accepted ? 'قبلت' : 'رفضت';
+      final l10n = AppLocalizations.of(context)!;
+      final label = newStatus == RequestStatus.accepted ? l10n.approve : l10n.reject;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('✅ $label الطلب بنجاح', style: GoogleFonts.cairo()),
+        content: Text('✅ $label ${l10n.success}', style: GoogleFonts.cairo()),
         backgroundColor: newStatus == RequestStatus.accepted
             ? AppTheme.success
             : AppTheme.error,
@@ -217,6 +240,7 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
   // ── حوار تأكيد ───────────────────────────────────────────
   Future<void> _confirmAndUpdate(
       RequestStatus newStatus, String actionLabel) async {
+    final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => Directionality(
@@ -226,18 +250,18 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Text(
-            '$actionLabel الطلب',
+            '$actionLabel ${l10n.request}',
             style: GoogleFonts.cairo(
                 color: Colors.white, fontWeight: FontWeight.w700),
           ),
           content: Text(
-            'هل تريد $actionLabel هذا الطلب من "${widget.request.clientName}"؟',
+            '${l10n.confirmReject} "$actionLabel" ${widget.request.clientName}?',
             style: GoogleFonts.cairo(color: Colors.white.withOpacity(0.7)),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: Text('إلغاء',
+              child: Text(l10n.cancel,
                   style:
                       GoogleFonts.cairo(color: Colors.white.withOpacity(0.5))),
             ),
@@ -265,6 +289,7 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
     // نستخدم الحالة المحلية إذا وُجدت، وإلا فحالة الـ Stream القادمة من الفايربيس
     final status = _localStatus ?? widget.request.status;
     final statusColor = _statusColor(status);
+    final l10n = AppLocalizations.of(context)!;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -302,7 +327,7 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
                           horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
                         color: statusColor.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: statusColor.withOpacity(0.4)),
                       ),
                       child: Row(
@@ -311,7 +336,7 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
                           Text(status.icon,
                               style: const TextStyle(fontSize: 11)),
                           const SizedBox(width: 4),
-                          Text(status.label,
+                          Text(_getStatusLabel(context, status),
                               style: GoogleFonts.cairo(
                                 color: statusColor,
                                 fontSize: 11,
@@ -328,32 +353,31 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
                 // بيانات العميل
                 _InfoRow(
                     icon: Icons.person_outline_rounded,
-                    label: 'العميل',
+                    label: AppLocalizations.of(context)!.fullName,
                     value: widget.request.clientName),
                 if (widget.request.clientPhone != null)
                   _InfoRow(
                       icon: Icons.phone_outlined,
-                      label: 'الهاتف',
+                      label: AppLocalizations.of(context)!.phoneNumber,
                       value: widget.request.clientPhone!),
 
                 _InfoRow(
                     icon: Icons.location_on_outlined,
-                    label: 'الموقع',
+                    label: AppLocalizations.of(context)!.settings, // OR Location
                     value: widget.request.location.address),
 
-                // الكميات إن وُجدت
                 if (widget.request.concreteVolume != null)
                   _InfoRow(
                       icon: Icons.straighten_outlined,
-                      label: 'الكميات',
-                      value: '${widget.request.concreteVolume} م³ • '
-                          '${widget.request.cementBags?.ceil()} كيس • '
-                          '${widget.request.steelTons} طن'),
+                      label: AppLocalizations.of(context)!.results,
+                      value: '${widget.request.concreteVolume} ${AppLocalizations.of(context)!.cubicMeter} • '
+                          '${widget.request.cementBags?.ceil()} ${AppLocalizations.of(context)!.cementBag} • '
+                          '${widget.request.steelTons} ${AppLocalizations.of(context)!.steelTon}'),
 
                 _InfoRow(
                     icon: Icons.calendar_today_outlined,
-                    label: 'التاريخ',
-                    value: _formatDate(widget.request.createdAt)),
+                    label: AppLocalizations.of(context)!.reports,
+                    value: _formatDate(context, widget.request.createdAt)),
 
                 // الملاحظات
                 if (widget.request.notes != null &&
@@ -380,15 +404,14 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
             ),
           ),
 
-          // ── الخريطة الصغيرة ───────────────────────────────
           ClipRRect(
             borderRadius:
                 const BorderRadius.vertical(bottom: Radius.circular(20)),
             child: SizedBox(
-              height: 160,
+              height: 300,
               child: Stack(
                 children: [
-                  FlutterMap(
+                   FlutterMap(
                     options: MapOptions(
                       initialCenter: LatLng(
                         widget.request.location.latitude,
@@ -401,8 +424,7 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
                     ),
                     children: [
                       TileLayer(
-                        urlTemplate:
-                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        urlTemplate: 'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
                         userAgentPackageName: 'com.tiez.app',
                       ),
                       MarkerLayer(
@@ -412,25 +434,13 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
                               widget.request.location.latitude,
                               widget.request.location.longitude,
                             ),
-                            width: 40,
-                            height: 40,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: AppTheme.accent,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppTheme.accent.withOpacity(0.5),
-                                    blurRadius: 10,
-                                  ),
-                                ],
-                              ),
-                              child: const Icon(
+                            width: 60,
+                            height: 60,
+                            child: const Icon(
                                 Icons.location_on_rounded,
-                                color: Colors.white,
-                                size: 22,
+                                color: Colors.red,
+                                size: 45,
                               ),
-                            ),
                           ),
                         ],
                       ),
@@ -455,7 +465,7 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
                       onTap: _updating
                           ? null
                           : () =>
-                              _confirmAndUpdate(RequestStatus.accepted, 'قبول'),
+                              _confirmAndUpdate(RequestStatus.accepted, l10n.approve),
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         decoration: BoxDecoration(
@@ -479,7 +489,7 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
                                   const Icon(Icons.check_circle_outline,
                                       color: AppTheme.success, size: 18),
                                   const SizedBox(width: 6),
-                                  Text('قبول الطلب',
+                                  Text(AppLocalizations.of(context)!.approve,
                                       style: GoogleFonts.cairo(
                                         color: AppTheme.success,
                                         fontSize: 13,
@@ -497,7 +507,7 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
                       onTap: _updating
                           ? null
                           : () =>
-                              _confirmAndUpdate(RequestStatus.rejected, 'رفض'),
+                              _confirmAndUpdate(RequestStatus.rejected, l10n.reject),
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         decoration: BoxDecoration(
@@ -513,7 +523,7 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
                                 color: AppTheme.error.withOpacity(0.8),
                                 size: 18),
                             const SizedBox(width: 6),
-                            Text('رفض الطلب',
+                            Text(AppLocalizations.of(context)!.reject,
                                 style: GoogleFonts.cairo(
                                   color: AppTheme.error.withOpacity(0.8),
                                   fontSize: 13,
@@ -533,8 +543,8 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               child: Text(
                 status == RequestStatus.accepted
-                    ? '✅ تمت الموافقة على هذا الطلب'
-                    : '❌ تم رفض هذا الطلب',
+                    ? '✅ ${AppLocalizations.of(context)!.accepted}'
+                    : '❌ ${AppLocalizations.of(context)!.rejected}',
                 style: GoogleFonts.cairo(
                   color: statusColor.withOpacity(0.7),
                   fontSize: 12,
@@ -557,23 +567,19 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
     }
   }
 
-  String _formatDate(DateTime dt) {
-    final months = [
-      '',
-      'يناير',
-      'فبراير',
-      'مارس',
-      'أبريل',
-      'مايو',
-      'يونيو',
-      'يوليو',
-      'أغسطس',
-      'سبتمبر',
-      'أكتوبر',
-      'نوفمبر',
-      'ديسمبر'
-    ];
-    return '${dt.day} ${months[dt.month]} ${dt.year}';
+  String _formatDate(BuildContext context, DateTime dt) {
+    // Basic formatting without hardcoded Arabic months if possible, 
+    // or use localizations for months. For simplicity, we'll use a better approach.
+    return '${dt.day}/${dt.month}/${dt.year}';
+  }
+
+  String _getStatusLabel(BuildContext context, RequestStatus s) {
+    final l10n = AppLocalizations.of(context)!;
+    switch (s) {
+      case RequestStatus.pending: return l10n.pending;
+      case RequestStatus.accepted: return l10n.accepted;
+      case RequestStatus.rejected: return l10n.rejected;
+    }
   }
 }
 

@@ -43,3 +43,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Tiez App - Temporary Logs & Analysis
+analyze_errors*.txt
+build_error.txt
+Capture-Screen.ps1

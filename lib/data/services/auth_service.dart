@@ -1,22 +1,20 @@
-// ============================================================
-// auth_service.dart
-// Reference: https://firebase.flutter.dev/docs/auth/usage
-// ============================================================
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../models/app_user.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final GoogleSignIn _googleSignIn = GoogleSignIn();
+
   static const String _col = 'users';
 
-  // ── Auth State ────────────────────────────────────────────────
+  // ── Auth State ─────────────────────────
   Stream<AppUser?> get authStateChanges =>
       _auth.authStateChanges().asyncMap(_toAppUser);
 
-  // ── Sign Up ───────────────────────────────────────────────────
+  // ── Sign Up ─────────────────────────
   Future<AppUser> signUp({
     required String fullName,
     required String email,
@@ -28,6 +26,7 @@ class AuthService {
       email: email.trim(),
       password: password,
     );
+
     await cred.user!.updateDisplayName(fullName.trim());
     await cred.user!.sendEmailVerification();
 
@@ -39,15 +38,12 @@ class AuthService {
       phoneNumber: phoneNumber?.trim(),
       createdAt: DateTime.now(),
       isActive: role == UserRole.client,
-      supplierStatus: role == UserRole.supplier
-          ? SupplierStatus.pending
-          : null,
+      supplierStatus:
+          role == UserRole.supplier ? SupplierStatus.pending : null,
     );
 
     await _db.collection(_col).doc(user.uid).set(user.toFirestore());
 
-    // ⭐ المورد يتم تسجيل خروجه فوراً بعد التسجيل
-    // لأنه يحتاج موافقة المدير أولاً
     if (role == UserRole.supplier) {
       await _auth.signOut();
     }
@@ -55,7 +51,7 @@ class AuthService {
     return user;
   }
 
-  // ── Sign In ───────────────────────────────────────────────────
+  // ── Sign In ─────────────────────────
   Future<AppUser> signIn({
     required String email,
     required String password,
@@ -64,10 +60,18 @@ class AuthService {
       email: email.trim(),
       password: password,
     );
-    final user = await _toAppUser(cred.user);
-    if (user == null) throw Exception('لم يتم العثور على بيانات المستخدم');
 
-    // تحقق من حالة المورد
+    await cred.user!.reload();
+    final firebaseUser = _auth.currentUser!;
+
+    if (!firebaseUser.emailVerified) {
+      await _auth.signOut();
+      throw EmailNotVerifiedException();
+    }
+
+    final user = await _toAppUser(firebaseUser);
+    if (user == null) throw Exception('لم يتم العثور على المستخدم');
+
     if (user.isSupplier) {
       switch (user.supplierStatus) {
         case SupplierStatus.pending:
@@ -90,14 +94,112 @@ class AuthService {
     return user;
   }
 
-  // ── Sign Out ──────────────────────────────────────────────────
-  Future<void> signOut() => _auth.signOut();
+  // ── Google Sign In ─────────────────
+  Future<AppUser> signInWithGoogle() async {
+    await _googleSignIn.signOut(); // مهم لإجبار اختيار حساب
 
-  // ── Reset Password ────────────────────────────────────────────
+    final googleUser = await _googleSignIn.signIn();
+
+    if (googleUser == null) {
+      throw Exception('تم إلغاء تسجيل الدخول');
+    }
+
+    final googleAuth = await googleUser.authentication;
+
+    final credential = GoogleAuthProvider.credential(
+      accessToken: googleAuth.accessToken,
+      idToken: googleAuth.idToken,
+    );
+
+    final cred = await _auth.signInWithCredential(credential);
+    final firebaseUser = cred.user!;
+
+    final doc = await _db.collection(_col).doc(firebaseUser.uid).get();
+
+    if (!doc.exists) {
+      final newUser = AppUser(
+        uid: firebaseUser.uid,
+        fullName: firebaseUser.displayName ?? '',
+        email: firebaseUser.email ?? '',
+        role: UserRole.client,
+        createdAt: DateTime.now(),
+        isActive: true,
+      );
+
+      await _db.collection(_col).doc(newUser.uid).set(newUser.toFirestore());
+
+      return newUser;
+    }
+
+    return AppUser.fromFirestore(doc);
+  }
+
+  // ── Streams ─────────────────────────
+  Stream<List<AppUser>> pendingSuppliersStream() {
+    return _db
+        .collection(_col)
+        .where('role', isEqualTo: 'supplier')
+        .where('supplierStatus', isEqualTo: 'pending')
+        .snapshots()
+        .map((snapshot) =>
+            snapshot.docs.map((e) => AppUser.fromFirestore(e)).toList());
+  }
+
+  Stream<List<AppUser>> allUsers() {
+    return _db
+        .collection(_col)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) =>
+            snapshot.docs.map((e) => AppUser.fromFirestore(e)).toList());
+  }
+
+  // ── Update Supplier ─────────────────
+  Future<void> updateSupplierStatus(
+      String uid, SupplierStatus status) async {
+    await _db.collection(_col).doc(uid).update({
+      'supplierStatus': status.name,
+      'isActive': status == SupplierStatus.active,
+    });
+  }
+
+  // ── Role Management ─────────────────
+  Future<void> requestSupplierRole(String uid) async {
+    await _db.collection(_col).doc(uid).update({
+      'role': UserRole.supplier.name,
+      'supplierStatus': SupplierStatus.pending.name,
+      'isActive': false, 
+    });
+  }
+
+  Future<void> switchToClientRole(String uid) async {
+    await _db.collection(_col).doc(uid).update({
+      'role': UserRole.client.name,
+      'supplierStatus': FieldValue.delete(),
+      'isActive': true,
+    });
+  }
+
+  // ── Email Verification ──────────────
+  Future<bool> isEmailVerified() async {
+    final user = _auth.currentUser;
+    if (user == null) return false;
+
+    await user.reload();
+    return user.emailVerified;
+  }
+
+  Future<void> resendEmailVerification() async {
+    final user = _auth.currentUser;
+    if (user != null && !user.emailVerified) {
+      await user.sendEmailVerification();
+    }
+  }
+
+  // ── Password ───────────────────────
   Future<void> sendPasswordReset(String email) =>
       _auth.sendPasswordResetEmail(email: email.trim());
 
-  // ── Change Password ───────────────────────────────────────────
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,
@@ -109,44 +211,23 @@ class AuthService {
     await user.updatePassword(newPassword);
   }
 
-  // ── Delete Account ────────────────────────────────────────────
-  Future<void> deleteAccount(String currentPassword) async {
+  Future<void> deleteAccount(String password) async {
     final user = _auth.currentUser!;
     final cred = EmailAuthProvider.credential(
-        email: user.email!, password: currentPassword);
+        email: user.email!, password: password);
     await user.reauthenticateWithCredential(cred);
+
     await _db.collection(_col).doc(user.uid).delete();
     await user.delete();
   }
 
-  // ── Admin: تغيير حالة المورد ──────────────────────────────────
-  Future<void> updateSupplierStatus(String uid, SupplierStatus status) async {
-    await _db.collection(_col).doc(uid).update({
-      'supplierStatus': status.name,
-      'isActive': status == SupplierStatus.active,
-    });
+  // ── Sign Out ───────────────────────
+  Future<void> signOut() async {
+    await _googleSignIn.signOut();
+    await _auth.signOut();
   }
 
-  // ── Admin: تغيير الدور ────────────────────────────────────────
-  Future<void> updateRole(String uid, UserRole role) =>
-      _db.collection(_col).doc(uid).update({'role': role.name});
-
-  // ── Admin: الموردون المعلقون ──────────────────────────────────
-  Stream<List<AppUser>> pendingSuppliersStream() => _db
-      .collection(_col)
-      .where('role', isEqualTo: 'supplier')
-      .where('supplierStatus', isEqualTo: 'pending')
-      .snapshots()
-      .map((s) => s.docs.map(AppUser.fromFirestore).toList());
-
-  // ── Admin: كل المستخدمين ──────────────────────────────────────
-  Stream<List<AppUser>> allUsers() => _db
-      .collection(_col)
-      .orderBy('createdAt', descending: true)
-      .snapshots()
-      .map((s) => s.docs.map(AppUser.fromFirestore).toList());
-
-  // ── Helper ────────────────────────────────────────────────────
+  // ── Helper ─────────────────────────
   Future<AppUser?> _toAppUser(User? user) async {
     if (user == null) return null;
     final doc = await _db.collection(_col).doc(user.uid).get();
@@ -154,41 +235,69 @@ class AuthService {
     return AppUser.fromFirestore(doc);
   }
 
-  // ── Error → Arabic ────────────────────────────────────────────
+  // ✅ تم إصلاحها
+  Future<AppUser?> getCurrentUser() async {
+    final user = _auth.currentUser;
+    if (user == null) return null;
+
+    await user.reload();
+    return await _toAppUser(user);
+  }
+
+  // ── Errors ─────────────────────────
   static String arabicError(dynamic e) {
-    if (e is SupplierPendingException)   return e.message;
-    if (e is SupplierRejectedException)  return e.message;
+    if (e is EmailNotVerifiedException) {
+      return 'يجب تأكيد البريد الإلكتروني أولاً';
+    }
+
+    if (e is SupplierPendingException) return e.message;
+    if (e is SupplierRejectedException) return e.message;
     if (e is SupplierSuspendedException) return e.message;
 
     if (e is FirebaseAuthException) {
       switch (e.code) {
-        case 'user-not-found':         return 'البريد الإلكتروني غير مسجّل';
-        case 'wrong-password':         return 'كلمة المرور غير صحيحة';
-        case 'invalid-credential':     return 'البريد أو كلمة المرور غير صحيحة';
-        case 'email-already-in-use':   return 'البريد الإلكتروني مستخدم بالفعل';
-        case 'weak-password':          return 'كلمة المرور ضعيفة (8 أحرف على الأقل)';
-        case 'invalid-email':          return 'صيغة البريد غير صحيحة';
-        case 'too-many-requests':      return 'تم تجاوز عدد المحاولات، حاول لاحقاً';
-        case 'network-request-failed': return 'خطأ في الاتصال بالإنترنت';
-        default:                       return 'حدث خطأ، حاول مجدداً';
+        case 'user-not-found':
+          return 'البريد الإلكتروني غير مسجل لدينا';
+        case 'wrong-password':
+          return 'كلمة المرور غير صحيحة';
+        case 'email-already-in-use':
+          return 'هذا البريد الإلكتروني مستخدم بالفعل بحساب آخر';
+        case 'invalid-email':
+          return 'صيغة البريد الإلكتروني غير صحيحة';
+        case 'weak-password':
+          return 'كلمة المرور ضعيفة جداً، يرجى اختيار كلمة أقوى';
+        case 'network-request-failed':
+          return 'فشل الاتصال بالشبكة، يرجى التأكد من الإنترنت';
+        case 'too-many-requests':
+          return 'تم حظر المحاولات المتعددة، يرجى المحاولة لاحقاً';
+        case 'user-disabled':
+          return 'تم تعطيل هذا الحساب من قبل الإدارة';
+        case 'operation-not-allowed':
+          return 'هذه العملية غير مسموح بها حالياً';
+        case 'invalid-credential':
+          return 'بيانات الاعتماد غير صحيحة أو منتهية';
+        case 'channel-error':
+          return 'يرجى إكمال جميع الحقول المطلوبة';
+        default:
+          return 'حدث خطأ غير متوقع: ${e.message ?? e.code}';
       }
     }
-    return 'حدث خطأ غير متوقع';
+
+    return e.toString();
   }
 }
 
-// ── Custom Exceptions ─────────────────────────────────────────
+// Exceptions
+class EmailNotVerifiedException implements Exception {}
+
 class SupplierPendingException implements Exception {
-  final String message =
-      'حسابك قيد المراجعة من قِبل المدير.\nسيتم إشعارك عند الموافقة.';
+  final String message = 'طلبك قيد المراجعة';
 }
 
 class SupplierRejectedException implements Exception {
-  final String message =
-      'تم رفض طلبك.\nتواصل مع الإدارة لمزيد من المعلومات.';
+  final String message = 'تم رفض طلبك';
 }
 
 class SupplierSuspendedException implements Exception {
-  final String message =
-      'تم إيقاف حسابك مؤقتاً.\nتواصل مع الإدارة لمزيد من المعلومات.';
+  final String message = 'حسابك موقوف';
 }

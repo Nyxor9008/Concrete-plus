@@ -207,15 +207,15 @@ class PdfService {
     final rows = [
       ['الخرسانة (صافي)', '${q.concreteVolume}', 'م³', '🏗️'],
       ['الخرسانة (+ 5% هدر)', '${q.concreteWithWaste}', 'م³', '🏗️'],
-      ['الأسمنت', '${q.cementKg.toStringAsFixed(1)}', 'كجم', '🏭'],
+      ['الأسمنت', (q.cementKg.toStringAsFixed(1)), 'كجم', '🏭'],
       ['الأسمنت (أكياس 50 كجم)', '${q.cementBags.ceil()}', 'كيس', '📦'],
-      ['الرمل', '${q.sandKg.toStringAsFixed(1)}', 'كجم', '⛱️'],
-      ['الرمل (حجم)', '${q.sandM3.toStringAsFixed(3)}', 'م³', '⛱️'],
-      ['الحصى', '${q.gravelKg.toStringAsFixed(1)}', 'كجم', '🪨'],
-      ['الحصى (حجم)', '${q.gravelM3.toStringAsFixed(3)}', 'م³', '🪨'],
-      ['الماء', '${q.waterLitres.toStringAsFixed(1)}', 'لتر', '💧'],
-      ['الحديد', '${q.steelKg.toStringAsFixed(1)}', 'كجم', '🔩'],
-      ['الحديد (أطنان)', '${q.steelTons.toStringAsFixed(3)}', 'طن', '🔩'],
+      ['الرمل', (q.sandKg.toStringAsFixed(1)), 'كجم', '⛱️'],
+      ['الرمل (حجم)', (q.sandM3.toStringAsFixed(3)), 'م³', '⛱️'],
+      ['الحصى', (q.gravelKg.toStringAsFixed(1)), 'كجم', '🪨'],
+      ['الحصى (حجم)', (q.gravelM3.toStringAsFixed(3)), 'م³', '🪨'],
+      ['الماء', (q.waterLitres.toStringAsFixed(1)), 'لتر', '💧'],
+      ['الحديد', (q.steelKg.toStringAsFixed(1)), 'كجم', '🔩'],
+      ['الحديد (أطنان)', (q.steelTons.toStringAsFixed(3)), 'طن', '🔩'],
     ];
 
     return pw.Container(

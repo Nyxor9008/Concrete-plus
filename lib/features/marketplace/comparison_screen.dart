@@ -28,7 +28,7 @@ class ComparisonScreen extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0D1117),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Column(
             children: [
@@ -39,25 +39,25 @@ class ComparisonScreen extends StatelessWidget {
                   child: Column(
                     children: [
                       // ── بطاقة ملخص الفائز ──────────────
-                      _buildWinnerCard(),
+                      _buildWinnerCard(context),
                       const SizedBox(height: 24),
 
                       // ── جدول المقارنة ───────────────────
-                      _buildSectionTitle('مقارنة تفصيلية للأسعار'),
+                      _buildSectionTitle('مقارنة تفصيلية للأسعار', context),
                       const SizedBox(height: 12),
-                      _buildComparisonTable(),
+                      _buildComparisonTable(context),
                       const SizedBox(height: 24),
 
                       // ── مقارنة التقييمات ─────────────────
-                      _buildSectionTitle('مقارنة التقييمات'),
+                      _buildSectionTitle('مقارنة التقييمات', context),
                       const SizedBox(height: 12),
-                      _buildRatingComparison(),
+                      _buildRatingComparison(context),
                       const SizedBox(height: 24),
 
                       // ── مقارنة شروط التوصيل ──────────────
-                      _buildSectionTitle('شروط التوصيل'),
+                      _buildSectionTitle('شروط التوصيل', context),
                       const SizedBox(height: 12),
-                      _buildDeliveryComparison(),
+                      _buildDeliveryComparison(context),
                     ],
                   ),
                 ),
@@ -80,11 +80,11 @@ class ComparisonScreen extends StatelessWidget {
             child: Container(
               width: 40, height: 40,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.08),
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.arrow_forward_ios_rounded,
-                  color: Colors.white, size: 18),
+              child: Icon(Icons.arrow_forward_ios_rounded,
+                  color: Theme.of(context).colorScheme.onSurface, size: 18),
             ),
           ),
           const SizedBox(width: 12),
@@ -93,12 +93,12 @@ class ComparisonScreen extends StatelessWidget {
             children: [
               Text('مقارنة الموردين',
                   style: GoogleFonts.cairo(
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 18,
                       fontWeight: FontWeight.w700)),
               Text('${quotes.length} موردين مختارين',
                   style: GoogleFonts.cairo(
-                      color: Colors.white.withOpacity(0.4), fontSize: 12)),
+                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4), fontSize: 12)),
             ],
           ),
         ],
@@ -107,7 +107,7 @@ class ComparisonScreen extends StatelessWidget {
   }
 
   // ── بطاقة الفائز (أرخص إجمالاً) ─────────────────────────
-  Widget _buildWinnerCard() {
+  Widget _buildWinnerCard(BuildContext context) {
     // نجد المورد الأرخص إجمالاً
     final winner =
         quotes.reduce((a, b) => a.total < b.total ? a : b);
@@ -115,8 +115,10 @@ class ComparisonScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1B4332), Color(0xFF2D6A4F)],
+        gradient: LinearGradient(
+          colors: Theme.of(context).brightness == Brightness.dark
+              ? [const Color(0xFF1B4332), const Color(0xFF2D6A4F)]
+              : [const Color(0xFFE8F5E9), const Color(0xFFC8E6C9)],
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
         ),
@@ -129,7 +131,7 @@ class ComparisonScreen extends StatelessWidget {
           Container(
             width: 52, height: 52,
             decoration: BoxDecoration(
-              color: Colors.green.withOpacity(0.2),
+              color: AppTheme.success.withOpacity(0.2),
               shape: BoxShape.circle,
             ),
             child: const Center(
@@ -143,10 +145,15 @@ class ComparisonScreen extends StatelessWidget {
               children: [
                 Text('العرض الأفضل سعراً',
                     style: GoogleFonts.cairo(
-                        color: Colors.green.shade300, fontSize: 12)),
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.green.shade300
+                            : Colors.green.shade700,
+                        fontSize: 12)),
                 Text(winner.supplierName,
                     style: GoogleFonts.cairo(
-                        color: Colors.white,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white
+                            : Colors.green.shade900,
                         fontSize: 18,
                         fontWeight: FontWeight.w800)),
                 Text(
@@ -166,19 +173,19 @@ class ComparisonScreen extends StatelessWidget {
   }
 
   // ── عنوان قسم ────────────────────────────────────────────
-  Widget _buildSectionTitle(String title) {
+  Widget _buildSectionTitle(String title, BuildContext context) {
     return Align(
       alignment: Alignment.centerRight,
       child: Text(title,
           style: GoogleFonts.cairo(
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 16,
               fontWeight: FontWeight.w700)),
     );
   }
 
   // ── جدول المقارنة التفصيلية ──────────────────────────────
-  Widget _buildComparisonTable() {
+  Widget _buildComparisonTable(BuildContext context) {
     // جمع جميع أنواع المواد الموجودة عبر جميع الموردين
     final allTypes = <SupplierMaterialType>{};
     for (final q in quotes) {
@@ -189,31 +196,31 @@ class ComparisonScreen extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.03),
+        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.03),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.08)),
       ),
       child: Column(
         children: [
           // ── رأس الجدول (أسماء الموردين) ─────────────────
-          _buildTableHeader(),
+          _buildTableHeader(context),
           // ── صف لكل نوع مادة ─────────────────────────────
-          ...allTypes.map((type) => _buildMaterialRow(type)),
+          ...allTypes.map((type) => _buildMaterialRow(type, context)),
           // ── فاصل ────────────────────────────────────────
-          Divider(color: Colors.white.withOpacity(0.1), height: 1),
+          Divider(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.1), height: 1),
           // ── صف الإجمالي ──────────────────────────────────
-          _buildTotalRow(),
+          _buildTotalRow(context),
         ],
       ),
     );
   }
 
   // ── رأس جدول المقارنة ────────────────────────────────────
-  Widget _buildTableHeader() {
+  Widget _buildTableHeader(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.05),
         borderRadius:
             const BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -243,7 +250,7 @@ class ComparisonScreen extends StatelessWidget {
   }
 
   // ── صف مادة واحدة في الجدول ──────────────────────────────
-  Widget _buildMaterialRow(SupplierMaterialType type) {
+  Widget _buildMaterialRow(SupplierMaterialType type, BuildContext context) {
     // نجد الأسعار الكلية لهذه المادة من كل مورد
     final costs = quotes
         .map((q) => q.itemFor(type)?.totalCost)
@@ -258,7 +265,7 @@ class ComparisonScreen extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         border: Border(
-            bottom: BorderSide(color: Colors.white.withOpacity(0.06))),
+            bottom: BorderSide(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.06))),
       ),
       child: Row(
         children: [
@@ -272,7 +279,7 @@ class ComparisonScreen extends StatelessWidget {
                 Expanded(
                   child: Text(type.label,
                       style: GoogleFonts.cairo(
-                          color: Colors.white.withOpacity(0.7),
+                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
                           fontSize: 11),
                       overflow: TextOverflow.ellipsis),
                 ),
@@ -307,7 +314,7 @@ class ComparisonScreen extends StatelessWidget {
                           style: GoogleFonts.cairo(
                             color: isMin
                                 ? AppTheme.success
-                                : Colors.white.withOpacity(0.7),
+                                : Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
                             fontSize: 11,
                             fontWeight: isMin
                                 ? FontWeight.w700
@@ -318,7 +325,7 @@ class ComparisonScreen extends StatelessWidget {
                       )
                     : Text('—',
                         style: GoogleFonts.cairo(
-                            color: Colors.white.withOpacity(0.2),
+                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2),
                             fontSize: 14)),
               ),
             );
@@ -329,14 +336,14 @@ class ComparisonScreen extends StatelessWidget {
   }
 
   // ── صف الإجمالي ──────────────────────────────────────────
-  Widget _buildTotalRow() {
+  Widget _buildTotalRow(BuildContext context) {
     final totals = quotes.map((q) => q.total).toList();
     final minTotal = totals.reduce((a, b) => a < b ? a : b);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.04),
+        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.04),
         borderRadius:
             const BorderRadius.vertical(bottom: Radius.circular(16)),
       ),
@@ -346,7 +353,7 @@ class ComparisonScreen extends StatelessWidget {
             flex: 2,
             child: Text('الإجمالي',
                 style: GoogleFonts.cairo(
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 13,
                     fontWeight: FontWeight.w700)),
           ),
@@ -359,7 +366,7 @@ class ComparisonScreen extends StatelessWidget {
                   CurrencyConverter.format(
                       amount: q.total, currency: currency, decimals: 0),
                   style: GoogleFonts.cairo(
-                    color: isMin ? AppTheme.success : Colors.white,
+                    color: isMin ? AppTheme.success : Theme.of(context).colorScheme.onSurface,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                   ),
@@ -374,13 +381,13 @@ class ComparisonScreen extends StatelessWidget {
   }
 
   // ── مقارنة التقييمات ─────────────────────────────────────
-  Widget _buildRatingComparison() {
+  Widget _buildRatingComparison(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.03),
+        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.03),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.08)),
       ),
       child: Column(
         children: quotes.map((q) {
@@ -393,7 +400,7 @@ class ComparisonScreen extends StatelessWidget {
                   width: 90,
                   child: Text(q.supplierName,
                       style: GoogleFonts.cairo(
-                          color: Colors.white.withOpacity(0.7),
+                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
                           fontSize: 11),
                       overflow: TextOverflow.ellipsis),
                 ),
@@ -415,14 +422,14 @@ class ComparisonScreen extends StatelessWidget {
                             Text(
                               '(${rating.totalReviews} تقييم)',
                               style: GoogleFonts.cairo(
-                                  color: Colors.white.withOpacity(0.3),
+                                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
                                   fontSize: 10),
                             ),
                           ],
                         )
                       : Text('لا توجد تقييمات',
                           style: GoogleFonts.cairo(
-                              color: Colors.white.withOpacity(0.3),
+                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
                               fontSize: 11)),
                 ),
               ],
@@ -434,13 +441,13 @@ class ComparisonScreen extends StatelessWidget {
   }
 
   // ── مقارنة التوصيل ───────────────────────────────────────
-  Widget _buildDeliveryComparison() {
+  Widget _buildDeliveryComparison(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.03),
+        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.03),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.08)),
       ),
       child: Column(
         children: quotes.map((q) {
@@ -452,7 +459,7 @@ class ComparisonScreen extends StatelessWidget {
                   width: 90,
                   child: Text(q.supplierName,
                       style: GoogleFonts.cairo(
-                          color: Colors.white.withOpacity(0.7),
+                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
                           fontSize: 11),
                       overflow: TextOverflow.ellipsis),
                 ),
@@ -462,7 +469,7 @@ class ComparisonScreen extends StatelessWidget {
                       : Icons.cancel_rounded,
                   color: q.includesDelivery
                       ? AppTheme.success
-                      : Colors.white.withOpacity(0.3),
+                      : Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
                   size: 16,
                 ),
                 const SizedBox(width: 6),
@@ -473,7 +480,7 @@ class ComparisonScreen extends StatelessWidget {
                   style: GoogleFonts.cairo(
                       color: q.includesDelivery
                           ? AppTheme.success
-                          : Colors.white.withOpacity(0.3),
+                          : Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
                       fontSize: 12),
                 ),
               ],
@@ -484,3 +491,4 @@ class ComparisonScreen extends StatelessWidget {
     );
   }
 }
+

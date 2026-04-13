@@ -1,5 +1,3 @@
-//نسب الخلط
-
 // ============================================================
 // concrete_grade.dart
 // Mix proportions per ACI 211.1 & BS 8110
@@ -41,7 +39,6 @@ extension ConcreteGradeData on ConcreteGrade {
     }
   }
 
-  // Water/Cement ratio — ACI 211.1 Table 6.3.3
   double get wcRatio {
     switch (this) {
       case ConcreteGrade.C15: return 0.80;
@@ -55,7 +52,6 @@ extension ConcreteGradeData on ConcreteGrade {
     }
   }
 
-  // Cement content kg/m³ — ACI 211.1
   double get cementKgPerM3 {
     switch (this) {
       case ConcreteGrade.C15: return 270;
@@ -69,10 +65,8 @@ extension ConcreteGradeData on ConcreteGrade {
     }
   }
 
-  // Water content litres/m³
   double get waterLitresPerM3 => cementKgPerM3 * wcRatio;
 
-  // Fine aggregate (sand) kg/m³
   double get sandKgPerM3 {
     switch (this) {
       case ConcreteGrade.C15: return 820;
@@ -86,7 +80,6 @@ extension ConcreteGradeData on ConcreteGrade {
     }
   }
 
-  // Coarse aggregate (gravel) kg/m³
   double get gravelKgPerM3 {
     switch (this) {
       case ConcreteGrade.C15: return 1200;
@@ -100,13 +93,10 @@ extension ConcreteGradeData on ConcreteGrade {
     }
   }
 
-  // Sand volume m³ (density ~1550 kg/m³)
   double get sandM3PerM3 => sandKgPerM3 / 1550;
 
-  // Gravel volume m³ (density ~1650 kg/m³)
   double get gravelM3PerM3 => gravelKgPerM3 / 1650;
 
-  // Cement bags (50 kg each)
   double bagsPerM3() => cementKgPerM3 / 50;
 
   Color get color {

@@ -40,9 +40,9 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
   // ✅ قائمة المنتجات الحية — تتحدث تلقائياً عبر Stream
   List<SupplierProduct> _liveProducts  = [];
   // ✅ آخر أسعار معروفة — لمعرفة أيها تغيّر
-  Map<String, double>   _lastPrices    = {};
+  final Map<String, double>   _lastPrices    = {};
   // ✅ المواد التي تغيّرت — نعرض شارة عليها
-  Set<String>           _changedIds    = {};
+  final Set<String>           _changedIds    = {};
 
   StreamSubscription? _productsSub;
 
@@ -124,7 +124,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1A2535),
+      backgroundColor: Theme.of(context).cardColor,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => Padding(
@@ -140,7 +140,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                 Center(
                   child: Text('أضف تقييمك',
                       style: GoogleFonts.cairo(
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 18,
                           fontWeight: FontWeight.w700)),
                 ),
@@ -157,14 +157,14 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                 TextField(
                   controller: commentCtrl,
                   style:
-                      GoogleFonts.cairo(color: Colors.white, fontSize: 13),
+                      GoogleFonts.cairo(color: Theme.of(context).colorScheme.onSurface, fontSize: 13),
                   maxLines: 2,
                   decoration: InputDecoration(
                     hintText: 'أضف تعليقاً (اختياري)',
                     hintStyle: GoogleFonts.cairo(
-                        color: Colors.white.withOpacity(0.3)),
+                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3)),
                     filled: true,
-                    fillColor: Colors.white.withOpacity(0.06),
+                    fillColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.06),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none),
@@ -228,7 +228,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
             width: 100,
             child: Text(label,
                 style: GoogleFonts.cairo(
-                    color: Colors.white.withOpacity(0.7), fontSize: 12)),
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7), fontSize: 12)),
           ),
           Expanded(
             child: Slider(
@@ -237,7 +237,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
               max: 5,
               divisions: 4,
               activeColor: AppTheme.accent,
-              inactiveColor: Colors.white.withOpacity(0.15),
+              inactiveColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.15),
               onChanged: onChanged,
             ),
           ),
@@ -257,7 +257,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0D1117),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Column(
             children: [
@@ -271,18 +271,18 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                       child: Container(
                         width: 40, height: 40,
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.08),
+                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.arrow_forward_ios_rounded,
-                            color: Colors.white, size: 18),
+                        child: Icon(Icons.arrow_forward_ios_rounded,
+                            color: Theme.of(context).colorScheme.onSurface, size: 18),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(quote.supplierName,
                           style: GoogleFonts.cairo(
-                              color: Colors.white,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 18,
                               fontWeight: FontWeight.w700)),
                     ),
@@ -305,7 +305,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                 child: RefreshIndicator(
                   onRefresh: _onRefresh,
                   color: AppTheme.accent,
-                  backgroundColor: const Color(0xFF1A2535),
+                  backgroundColor: Theme.of(context).cardColor,
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(20),
@@ -367,7 +367,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                           Center(
                             child: Text('لا توجد تقييمات بعد',
                                 style: GoogleFonts.cairo(
-                                    color: Colors.white.withOpacity(0.3))),
+                                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3))),
                           )
                         else
                           ..._reviews.map(_buildReviewCard),
@@ -429,7 +429,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('التكلفة الإجمالية لمشروعك',
                 style: GoogleFonts.cairo(
-                    color: Colors.white.withOpacity(0.6), fontSize: 12)),
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6), fontSize: 12)),
             const SizedBox(height: 4),
             Text(
               CurrencyConverter.format(
@@ -444,7 +444,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                   ? 'شامل ضريبة 15%'
                   : 'قبل الضريبة: ${CurrencyConverter.format(amount: quote.subtotal, currency: quote.currency)}',
               style: GoogleFonts.cairo(
-                  color: Colors.white.withOpacity(0.4), fontSize: 11),
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4), fontSize: 11),
             ),
           ]),
         ),
@@ -460,7 +460,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
             ),
             Text('${quote.reviewCount} تقييم',
                 style: GoogleFonts.cairo(
-                    color: Colors.white.withOpacity(0.4), fontSize: 10)),
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4), fontSize: 10)),
           ]),
       ]),
     );
@@ -472,7 +472,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
       padding: const EdgeInsets.only(bottom: 12),
       child: Text(title,
           style: GoogleFonts.cairo(
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 16,
               fontWeight: FontWeight.w700)),
     );
@@ -486,12 +486,12 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
       decoration: BoxDecoration(
         color: isChanged
             ? Colors.blue.withOpacity(0.06)      // خلفية زرقاء للمحدَّث
-            : Colors.white.withOpacity(0.04),
+            : Theme.of(context).colorScheme.onSurface.withOpacity(0.04),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isChanged
               ? Colors.blue.withOpacity(0.35)    // حدود زرقاء للمحدَّث
-              : Colors.white.withOpacity(0.07),
+              : Theme.of(context).colorScheme.onSurface.withOpacity(0.07),
         ),
       ),
       child: Column(
@@ -538,14 +538,14 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                     children: [
                   Text(item.materialType.label,
                       style: GoogleFonts.cairo(
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 13,
                           fontWeight: FontWeight.w600)),
                   Text(
                     '${item.quantity.toStringAsFixed(2)} ${item.unit} × '
                     '${CurrencyConverter.format(amount: item.unitPrice, currency: item.currency)}',
                     style: GoogleFonts.cairo(
-                        color: Colors.white.withOpacity(0.4), fontSize: 11),
+                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4), fontSize: 11),
                   ),
                 ]),
               ),
@@ -571,16 +571,16 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
       decoration: BoxDecoration(
         color: quote.includesDelivery
             ? Colors.blue.withOpacity(0.08)
-            : Colors.white.withOpacity(0.04),
+            : Theme.of(context).colorScheme.onSurface.withOpacity(0.04),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
             color: quote.includesDelivery
                 ? Colors.blue.withOpacity(0.3)
-                : Colors.white.withOpacity(0.07)),
+                : Theme.of(context).colorScheme.onSurface.withOpacity(0.07)),
       ),
       child: Row(children: [
         Icon(Icons.local_shipping_outlined,
-            color: quote.includesDelivery ? Colors.blue : Colors.white.withOpacity(0.3),
+            color: quote.includesDelivery ? Colors.blue : Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
             size: 22),
         const SizedBox(width: 12),
         Expanded(
@@ -591,7 +591,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
             style: GoogleFonts.cairo(
                 color: quote.includesDelivery
                     ? Colors.blue.shade300
-                    : Colors.white.withOpacity(0.4),
+                    : Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
                 fontSize: 13),
           ),
         ),
@@ -606,9 +606,9 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.04),
+        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.04),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.07)),
+        border: Border.all(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.07)),
       ),
       child: Column(children: [
         _buildRatingBar('جودة المواد', r.avgQuality),
@@ -627,14 +627,14 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
           width: 90,
           child: Text(label,
               style: GoogleFonts.cairo(
-                  color: Colors.white.withOpacity(0.6), fontSize: 12)),
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6), fontSize: 12)),
         ),
         Expanded(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: value / 5,
-              backgroundColor: Colors.white.withOpacity(0.1),
+              backgroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.1),
               valueColor:
                   const AlwaysStoppedAnimation<Color>(AppTheme.accent),
               minHeight: 6,
@@ -657,9 +657,9 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.04),
+        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.04),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.07)),
+        border: Border.all(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.07)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -676,7 +676,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
           Expanded(
             child: Text(review.userName,
                 style: GoogleFonts.cairo(
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 13,
                     fontWeight: FontWeight.w600)),
           ),
@@ -694,9 +694,10 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
           const SizedBox(height: 8),
           Text(review.comment!,
               style: GoogleFonts.cairo(
-                  color: Colors.white.withOpacity(0.6), fontSize: 12)),
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6), fontSize: 12)),
         ],
       ]),
     );
   }
 }
+

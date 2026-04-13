@@ -42,7 +42,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0D1117),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Column(
             children: [
@@ -343,3 +343,4 @@ class _NotificationCard extends StatelessWidget {
     return '${dt.day} ${months[dt.month]}';
   }
 }
+

@@ -5,6 +5,7 @@
 
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../core/utils/app_theme.dart';
@@ -34,6 +35,7 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
   // For unread notifications count
   int _unreadCount = 0;
   StreamSubscription? _notifSub;
+  DateTime? _lastPressed;
 
   @override
   void initState() {
@@ -102,41 +104,62 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final user = Provider.of<AuthProvider>(context).user;
+    final theme = Theme.of(context);
+    final primaryColor = theme.textTheme.bodyLarge?.color ?? Colors.white;
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        // خلفية داكنة متسقة مع باقي التطبيق
-        backgroundColor: const Color(0xFF0D1117),
-        body: SafeArea(
-          child: Column(
-            children: [
-              _buildHeader(user?.fullName ?? ''),
-              Expanded(
-                child: _loading
-                    ? const Center(
-                        child: CircularProgressIndicator(
-                            color: AppTheme.accent))
-                    : _buildBody(),
-              ),
-            ],
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        final now = DateTime.now();
+        if (_lastPressed == null || 
+            now.difference(_lastPressed!) > const Duration(seconds: 2)) {
+          _lastPressed = now;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('اضغط مرتين للخروج', style: GoogleFonts.cairo()),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+          return;
+        }
+        SystemNavigator.pop();
+      },
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          // خلفية داكنة متسقة مع باقي التطبيق
+          backgroundColor: theme.scaffoldBackgroundColor,
+          body: SafeArea(
+            child: Column(
+              children: [
+                _buildHeader(user?.fullName ?? '', theme, primaryColor),
+                Expanded(
+                  child: _loading
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                              color: AppTheme.accent))
+                      : _buildBody(theme, primaryColor),
+                ),
+              ],
+            ),
           ),
-        ),
-        // زر إضافة منتج جديد
-        floatingActionButton: FloatingActionButton.extended(
-          backgroundColor: AppTheme.accent,
-          onPressed: _navigateToEditor,
-          icon: const Icon(Icons.add_rounded, color: Colors.white),
-          label: Text('إضافة سعر',
-              style: GoogleFonts.cairo(
-                  color: Colors.white, fontWeight: FontWeight.w700)),
+          // زر إضافة منتج جديد
+          floatingActionButton: FloatingActionButton.extended(
+            backgroundColor: AppTheme.accent,
+            onPressed: _navigateToEditor,
+            icon: const Icon(Icons.add_rounded, color: Colors.white),
+            label: Text('إضافة سعر',
+                style: GoogleFonts.cairo(
+                    color: Colors.white, fontWeight: FontWeight.w700)),
+          ),
         ),
       ),
     );
   }
 
   // ── الرأسية (Header) ─────────────────────────────────────
-  Widget _buildHeader(String name) {
+  Widget _buildHeader(String name, ThemeData theme, Color primaryColor) {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
       child: Row(
@@ -164,7 +187,7 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
                 Text(
                   name,
                   style: GoogleFonts.cairo(
-                    color: Colors.white,
+                    color: primaryColor,
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                   ),
@@ -172,7 +195,7 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
                 Text(
                   'لوحة تحكم المورد',
                   style: GoogleFonts.cairo(
-                    color: Colors.white.withOpacity(0.4),
+                    color: primaryColor.withOpacity(0.4),
                     fontSize: 12,
                   ),
                 ),
@@ -192,10 +215,11 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.07),
+                    color: theme.cardColor,
                     borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: theme.dividerColor),
                   ),
-                  child: const Icon(Icons.notifications_outlined, color: Colors.white, size: 20),
+                  child: Icon(Icons.notifications_outlined, color: primaryColor, size: 20),
                 ),
                 if (_unreadCount > 0)
                   Positioned(
@@ -207,7 +231,7 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
                       decoration: BoxDecoration(
                         color: AppTheme.error,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFF0D1117), width: 1.5),
+                        border: Border.all(color: theme.scaffoldBackgroundColor, width: 1.5),
                       ),
                       child: Text(
                         _unreadCount > 99 ? '99+' : '$_unreadCount',
@@ -234,7 +258,7 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
               }
             },
             icon: Icon(Icons.logout_rounded,
-                color: Colors.white.withOpacity(0.5)),
+                color: primaryColor.withOpacity(0.5)),
             tooltip: 'تسجيل الخروج',
           ),
         ],
@@ -243,7 +267,7 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
   }
 
   // ── محتوى الشاشة الرئيسي ─────────────────────────────────
-  Widget _buildBody() {
+  Widget _buildBody(ThemeData theme, Color primaryColor) {
     return RefreshIndicator(
       onRefresh: _loadProducts,
       color: AppTheme.accent,
@@ -254,14 +278,14 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // بطاقة ملخص الإحصاءات
-            _buildSummaryCard(),
+            _buildSummaryCard(theme, primaryColor),
             const SizedBox(height: 24),
 
             // عنوان قائمة الأسعار
             Text(
               'قائمة أسعارك',
               style: GoogleFonts.cairo(
-                color: Colors.white,
+                color: primaryColor,
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
               ),
@@ -270,7 +294,7 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
             Text(
               'اضغط على أي منتج لتعديل سعره',
               style: GoogleFonts.cairo(
-                color: Colors.white.withOpacity(0.4),
+                color: primaryColor.withOpacity(0.4),
                 fontSize: 12,
               ),
             ),
@@ -278,9 +302,9 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
 
             // القائمة أو رسالة فارغة
             if (_products.isEmpty)
-              _buildEmptyState()
+              _buildEmptyState(primaryColor)
             else
-              ..._products.map(_buildProductCard),
+              ..._products.map((p) => _buildProductCard(p, theme, primaryColor)),
 
             // مساحة إضافية في الأسفل (فوق الـ FAB)
             const SizedBox(height: 80),
@@ -291,7 +315,7 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
   }
 
   // ── بطاقة ملخص الإحصاءات ─────────────────────────────────
-  Widget _buildSummaryCard() {
+  Widget _buildSummaryCard(ThemeData theme, Color primaryColor) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -312,24 +336,24 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
             _buildStatItem(
                 icon: Icons.inventory_2_outlined,
                 label: 'منتجات مدرجة',
-                value: '${_products.length}'),
+                value: '${_products.length}', primaryColor: primaryColor),
             // خط فاصل رأسي
             Container(
               width: 1,
               height: 50,
-              color: Colors.white.withOpacity(0.1),
+              color: primaryColor.withOpacity(0.1),
               margin: const EdgeInsets.symmetric(horizontal: 16),
             ),
             // حالة الحساب
             _buildStatItem(
                 icon: Icons.verified_outlined,
                 label: 'حالة الحساب',
-                value: 'نشط ✅'),
+                value: 'نشط ✅', primaryColor: primaryColor),
             // خط فاصل رأسي
             Container(
               width: 1,
               height: 50,
-              color: Colors.white.withOpacity(0.1),
+              color: primaryColor.withOpacity(0.1),
               margin: const EdgeInsets.symmetric(horizontal: 16),
             ),
             // زر الطلبات الواردة
@@ -359,7 +383,7 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
                               decoration: BoxDecoration(
                                 color: AppTheme.error,
                                 shape: BoxShape.circle,
-                                border: Border.all(color: const Color(0xFF0D1117), width: 1.5),
+                                border: Border.all(color: theme.scaffoldBackgroundColor, width: 1.5),
                               ),
                             ),
                           ),
@@ -368,13 +392,13 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
                     const SizedBox(height: 6),
                     Text('الطلبات',
                         style: GoogleFonts.cairo(
-                          color: Colors.white,
+                          color: primaryColor,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                         )),
                     Text('الواردة',
                         style: GoogleFonts.cairo(
-                          color: Colors.white.withOpacity(0.5),
+                          color: primaryColor.withOpacity(0.5),
                           fontSize: 11,
                         )),
                   ],
@@ -390,7 +414,7 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
   Widget _buildStatItem(
       {required IconData icon,
       required String label,
-      required String value}) {
+      required String value, required Color primaryColor}) {
     return Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -399,13 +423,13 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
           const SizedBox(height: 6),
           Text(value,
               style: GoogleFonts.cairo(
-                color: Colors.white,
+                color: primaryColor,
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
               )),
           Text(label,
               style: GoogleFonts.cairo(
-                color: Colors.white.withOpacity(0.5),
+                color: primaryColor.withOpacity(0.5),
                 fontSize: 11,
               )),
         ],
@@ -414,15 +438,16 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
   }
 
   // ── بطاقة منتج واحد في القائمة ───────────────────────────
-  Widget _buildProductCard(SupplierProduct product) {
+  Widget _buildProductCard(SupplierProduct product, ThemeData theme, Color primaryColor) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: theme.cardColor,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: theme.dividerColor),
       ),
       child: ListTile(
+        isThreeLine: true,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         // أيقونة المادة
@@ -440,7 +465,7 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
         title: Text(
           product.materialType.label,
           style: GoogleFonts.cairo(
-            color: Colors.white,
+            color: primaryColor,
             fontSize: 15,
             fontWeight: FontWeight.w600,
           ),
@@ -456,8 +481,10 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
                   fontSize: 13,
                   fontWeight: FontWeight.w700),
             ),
-            // علامات إضافية
-            Row(
+            // علامات إضافية - Use Wrap instead of Row to avoid overflows
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
               children: [
                 if (product.includesVAT)
                   _buildChip('شامل الضريبة', Colors.green),
@@ -508,24 +535,24 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
   }
 
   // ── شاشة فارغة عند عدم وجود منتجات ──────────────────────
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(Color primaryColor) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 60),
         child: Column(
           children: [
             Icon(Icons.add_business_outlined,
-                size: 72, color: Colors.white.withOpacity(0.2)),
+                size: 72, color: primaryColor.withOpacity(0.2)),
             const SizedBox(height: 16),
             Text('لم تُدرج أي أسعار بعد',
                 style: GoogleFonts.cairo(
-                  color: Colors.white.withOpacity(0.5),
+                  color: primaryColor.withOpacity(0.5),
                   fontSize: 16,
                 )),
             const SizedBox(height: 8),
             Text('اضغط "إضافة سعر" لبدء إدراج موادك',
                 style: GoogleFonts.cairo(
-                  color: Colors.white.withOpacity(0.3),
+                  color: primaryColor.withOpacity(0.3),
                   fontSize: 12,
                 )),
           ],

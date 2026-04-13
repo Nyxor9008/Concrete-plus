@@ -50,7 +50,9 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
   @override
   void dispose() {
     _stepAnim.dispose();
-    for (final c in _controllers.values) c.dispose();
+    for (final c in _controllers.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -68,7 +70,9 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
 
   void _onElementSelected(ElementType type) {
     // Reset controllers for new element
-    for (final c in _controllers.values) c.dispose();
+    for (final c in _controllers.values) {
+      c.dispose();
+    }
     _controllers.clear();
     for (final field in type.requiredFields) {
       _controllers[field.name] = TextEditingController();
@@ -225,7 +229,7 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0D1117),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Column(
             children: [
@@ -247,7 +251,7 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
   // ── Header ────────────────────────────────────────────────────
   Widget _buildHeader() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
       child: Row(
         children: [
           if (_step > 0)
@@ -257,11 +261,11 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.08),
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.arrow_forward_ios_rounded,
-                    color: Colors.white, size: 18),
+                child: Icon(Icons.arrow_forward_ios_rounded,
+                    color: Theme.of(context).colorScheme.onSurface, size: 18),
               ),
             )
           else
@@ -272,7 +276,7 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
               Text(
                 'حاسبة الخرسانة',
                 style: GoogleFonts.cairo(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                 ),
@@ -280,7 +284,7 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
               Text(
                 'ACI 211.1 / ACI 318-19',
                 style: GoogleFonts.cairo(
-                  color: Colors.white.withOpacity(0.4),
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
                   fontSize: 11,
                 ),
               ),
@@ -297,7 +301,7 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
   Widget _buildStepIndicator() {
     final steps = ['العنصر', 'الخرسانة', 'الأبعاد', 'التسليح'];
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
       child: Row(
         children: List.generate(steps.length, (i) {
           final isActive = i == _step;
@@ -314,7 +318,7 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
                         decoration: BoxDecoration(
                           color: isDone || isActive
                               ? AppTheme.accent
-                              : Colors.white.withOpacity(0.1),
+                              : Theme.of(context).colorScheme.onSurface.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -326,8 +330,8 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
                           color: isActive
                               ? AppTheme.accent
                               : isDone
-                                  ? Colors.white.withOpacity(0.6)
-                                  : Colors.white.withOpacity(0.3),
+                                  ? Theme.of(context).colorScheme.onSurface.withOpacity(0.6)
+                                  : Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
                           fontWeight:
                               isActive ? FontWeight.w700 : FontWeight.w400,
                         ),
@@ -363,23 +367,23 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
   // ── Step 0: Element Selection ─────────────────────────────────
   Widget _buildElementStep() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('اختر العنصر الإنشائي',
               style: GoogleFonts.cairo(
-                color: Colors.white,
-                fontSize: 22,
+                color: Theme.of(context).colorScheme.onSurface,
+                fontSize: 18,
                 fontWeight: FontWeight.w700,
               )),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           Text('حدد نوع العنصر لبدء الحساب',
               style: GoogleFonts.cairo(
-                color: Colors.white.withOpacity(0.4),
-                fontSize: 13,
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
+                fontSize: 12,
               )),
-          const SizedBox(height: 24),
+          const SizedBox(height: 12),
           ...ElementCategory.values.map((cat) => _buildCategorySection(cat)),
         ],
       ),
@@ -412,12 +416,12 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
           crossAxisCount: 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 2.2,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 6,
+          childAspectRatio: 3.2,
           children: elements.map(_buildElementCard).toList(),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 12),
       ],
     );
   }
@@ -428,14 +432,14 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
       onTap: () => _onElementSelected(type),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: isSelected
               ? AppTheme.accent.withOpacity(0.15)
-              : Colors.white.withOpacity(0.05),
+              : Theme.of(context).colorScheme.onSurface.withOpacity(0.05),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isSelected ? AppTheme.accent : Colors.white.withOpacity(0.1),
+            color: isSelected ? AppTheme.accent : Theme.of(context).colorScheme.onSurface.withOpacity(0.1),
             width: isSelected ? 1.5 : 1,
           ),
         ),
@@ -447,7 +451,7 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
               child: Text(
                 type.label,
                 style: GoogleFonts.cairo(
-                  color: isSelected ? AppTheme.accent : Colors.white,
+                  color: isSelected ? AppTheme.accent : Theme.of(context).colorScheme.onSurface,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
@@ -470,13 +474,13 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
         children: [
           Text('نوع الخرسانة',
               style: GoogleFonts.cairo(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 22,
                   fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text('اختر مقاومة الخرسانة المطلوبة',
               style: GoogleFonts.cairo(
-                  color: Colors.white.withOpacity(0.4), fontSize: 13)),
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4), fontSize: 13)),
           const SizedBox(height: 24),
           ...ConcreteGrade.values.map(_buildGradeCard),
           const SizedBox(height: 20),
@@ -497,10 +501,10 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
         decoration: BoxDecoration(
           color: isSelected
               ? grade.color.withOpacity(0.15)
-              : Colors.white.withOpacity(0.04),
+              : Theme.of(context).colorScheme.onSurface.withOpacity(0.04),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? grade.color : Colors.white.withOpacity(0.08),
+            color: isSelected ? grade.color : Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
             width: isSelected ? 1.5 : 1,
           ),
         ),
@@ -529,13 +533,13 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
                 children: [
                   Text('${grade.fck} MPa',
                       style: GoogleFonts.cairo(
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                       )),
                   Text(grade.description,
                       style: GoogleFonts.cairo(
-                        color: Colors.white.withOpacity(0.5),
+                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
                         fontSize: 12,
                       )),
                 ],
@@ -563,13 +567,13 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
           children: [
             Text(_selectedElement!.label,
                 style: GoogleFonts.cairo(
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 22,
                     fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text('أدخل الأبعاد بالمتر',
                 style: GoogleFonts.cairo(
-                    color: Colors.white.withOpacity(0.4), fontSize: 13)),
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4), fontSize: 13)),
 
             // Recommended grade hint
             const SizedBox(height: 12),
@@ -617,7 +621,7 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
         children: [
           Text(field.label,
               style: GoogleFonts.cairo(
-                color: Colors.white.withOpacity(0.7),
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               )),
@@ -628,14 +632,14 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
             ],
-            style: GoogleFonts.cairo(color: Colors.white, fontSize: 16),
+            style: GoogleFonts.cairo(color: Theme.of(context).colorScheme.onSurface, fontSize: 16),
             textDirection: TextDirection.ltr,
             decoration: InputDecoration(
               hintText: field.hint,
               hintStyle: GoogleFonts.cairo(
-                  color: Colors.white.withOpacity(0.2), fontSize: 14),
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2), fontSize: 14),
               filled: true,
-              fillColor: Colors.white.withOpacity(0.06),
+              fillColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.06),
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               border: OutlineInputBorder(
@@ -644,7 +648,7 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+                borderSide: BorderSide(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.1)),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -663,7 +667,7 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
                   GoogleFonts.cairo(color: AppTheme.error, fontSize: 11),
               suffixText: field.isCount ? '' : 'م',
               suffixStyle: GoogleFonts.cairo(
-                  color: Colors.white.withOpacity(0.4), fontSize: 13),
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4), fontSize: 13),
             ),
             validator: (v) {
               if (v == null || v.trim().isEmpty) return 'مطلوب';
@@ -686,13 +690,13 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
         children: [
           Text('مستوى التسليح',
               style: GoogleFonts.cairo(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 22,
                   fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text('حسب ACI 318-19',
               style: GoogleFonts.cairo(
-                  color: Colors.white.withOpacity(0.4), fontSize: 13)),
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4), fontSize: 13)),
           const SizedBox(height: 24),
           ...ReinforcementLevel.values.map(_buildReinforcementCard),
           const SizedBox(height: 24),
@@ -720,10 +724,10 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
         decoration: BoxDecoration(
           color: isSelected
               ? color.withOpacity(0.12)
-              : Colors.white.withOpacity(0.04),
+              : Theme.of(context).colorScheme.onSurface.withOpacity(0.04),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? color : Colors.white.withOpacity(0.08),
+            color: isSelected ? color : Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
             width: isSelected ? 1.5 : 1,
           ),
         ),
@@ -747,13 +751,13 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
                 children: [
                   Text(level.label,
                       style: GoogleFonts.cairo(
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 16,
                           fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   Text(level.description,
                       style: GoogleFonts.cairo(
-                          color: Colors.white.withOpacity(0.5), fontSize: 12)),
+                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5), fontSize: 12)),
                   const SizedBox(height: 4),
                   Text(
                     '${level.steelKgPerM3.toInt()} كجم/م³',
@@ -849,3 +853,4 @@ class _CalcScreenState extends State<CalcScreen> with TickerProviderStateMixin {
     );
   }
 }
+

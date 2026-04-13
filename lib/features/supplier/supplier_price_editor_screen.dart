@@ -113,9 +113,9 @@ class _SupplierPriceEditorScreenState
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0D1117),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
-          backgroundColor: const Color(0xFF0D1117),
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           elevation: 0,
           title: Text(
             isEdit ? 'تعديل السعر' : 'إضافة سعر جديد',
@@ -127,7 +127,7 @@ class _SupplierPriceEditorScreenState
         body: Form(
           key: _formKey,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -429,3 +429,4 @@ class _SupplierPriceEditorScreenState
     );
   }
 }
+

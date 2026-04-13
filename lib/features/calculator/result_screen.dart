@@ -52,7 +52,7 @@ class _ResultScreenState extends State<ResultScreen>
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0D1117),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
@@ -68,23 +68,23 @@ class _ResultScreenState extends State<ResultScreen>
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.08),
+                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.arrow_forward_ios_rounded,
-                            color: Colors.white, size: 18),
+                        child: Icon(Icons.arrow_forward_ios_rounded,
+                            color: Theme.of(context).colorScheme.onSurface, size: 18),
                       ),
                     ),
                     const Spacer(),
                     Column(children: [
                       Text('نتائج الحساب',
                           style: GoogleFonts.cairo(
-                              color: Colors.white,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 18,
                               fontWeight: FontWeight.w700)),
                       Text(widget.result.referenceCode,
                           style: GoogleFonts.cairo(
-                              color: Colors.white.withOpacity(0.4),
+                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
                               fontSize: 10)),
                     ]),
                     const Spacer(),
@@ -130,7 +130,7 @@ class _ResultScreenState extends State<ResultScreen>
                           children: [
                             Text(widget.result.elementType.label,
                                 style: GoogleFonts.cairo(
-                                    color: Colors.white,
+                                    color: Theme.of(context).colorScheme.onSurface,
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700)),
                             Text(
@@ -138,7 +138,7 @@ class _ResultScreenState extends State<ResultScreen>
                               'تسليح ${widget.result.reinforcementLevel.label} • '
                               '${grade.fck} MPa',
                               style: GoogleFonts.cairo(
-                                  color: Colors.white.withOpacity(0.5),
+                                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
                                   fontSize: 12),
                             ),
                           ],
@@ -156,12 +156,14 @@ class _ResultScreenState extends State<ResultScreen>
                     width: double.infinity,
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF1A3A5C), Color(0xFF0D2137)],
+                      gradient: LinearGradient(
+                        colors: Theme.of(context).brightness == Brightness.dark
+                            ? [const Color(0xFF1A3A5C), const Color(0xFF0D2137)]
+                            : [AppTheme.primary, AppTheme.primaryLight],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(8),
                       border:
                           Border.all(color: AppTheme.accent.withOpacity(0.4)),
                       boxShadow: [
@@ -176,7 +178,9 @@ class _ResultScreenState extends State<ResultScreen>
                       children: [
                         Text('حجم الخرسانة',
                             style: GoogleFonts.cairo(
-                                color: Colors.white.withOpacity(0.6),
+                                color: Theme.of(context).brightness == Brightness.dark 
+                                    ? Colors.white.withOpacity(0.6)
+                                    : Colors.white.withOpacity(0.9),
                                 fontSize: 13)),
                         const SizedBox(height: 8),
                         Text(
@@ -192,7 +196,9 @@ class _ResultScreenState extends State<ResultScreen>
                         Text(
                           'صافي: ${q.concreteVolume} م³ + هدر 5%',
                           style: GoogleFonts.cairo(
-                              color: Colors.white.withOpacity(0.4),
+                              color: Theme.of(context).brightness == Brightness.dark
+                                  ? Colors.white.withOpacity(0.4)
+                                  : Colors.white.withOpacity(0.7),
                               fontSize: 12),
                         ),
                       ],
@@ -204,7 +210,7 @@ class _ResultScreenState extends State<ResultScreen>
                 // ── Materials Grid ────────────────────────────────
                 Text('الكميات المطلوبة',
                     style: GoogleFonts.cairo(
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 16,
                         fontWeight: FontWeight.w700)),
                 const SizedBox(height: 12),
@@ -267,16 +273,16 @@ class _ResultScreenState extends State<ResultScreen>
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.04),
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.04),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.white.withOpacity(0.08)),
+                    border: Border.all(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.08)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('الأبعاد المُدخلة',
                           style: GoogleFonts.cairo(
-                              color: Colors.white.withOpacity(0.6),
+                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                               fontSize: 12,
                               fontWeight: FontWeight.w600)),
                       const SizedBox(height: 10),
@@ -288,7 +294,7 @@ class _ResultScreenState extends State<ResultScreen>
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 12, vertical: 6),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.06),
+                                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.06),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
@@ -296,7 +302,7 @@ class _ResultScreenState extends State<ResultScreen>
                                     '${e.key}: ${e.value}${e.key=='count'?'':'م'}',
 
                                     style: GoogleFonts.cairo(
-                                        color: Colors.white, fontSize: 12),
+                                        color: Theme.of(context).colorScheme.onSurface, fontSize: 12),
                                   ),
                                 ))
                             .toList(),
@@ -313,7 +319,10 @@ class _ResultScreenState extends State<ResultScreen>
                       child: _ActionButton(
                         icon: Icons.picture_as_pdf_rounded,
                         label: 'تصدير PDF',
-                        color: Colors.white.withOpacity(0.15),
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white.withOpacity(0.15)
+                            : Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
+                        textColor: Theme.of(context).colorScheme.onSurface,
                         onTap: () async {
                           try {
                             await PdfService.shareReport(widget.result);
@@ -331,25 +340,12 @@ class _ResultScreenState extends State<ResultScreen>
                     const SizedBox(width: 12),
                     Expanded(
                       child: _ActionButton(
-                        icon: Icons.compare_arrows_rounded,
-                        label: 'مقارنة الموردين',
-                        color: AppTheme.accent,
-                        onTap: () {
-                          Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) => MarketplaceScreen(
-                                        quantities: widget.result.quantities,
-                                      )));
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _ActionButton(
                         icon: Icons.home_rounded,
                         label: 'الرئيسية',
-                        color: Colors.white.withOpacity(0.15),
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white.withOpacity(0.15)
+                            : Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
+                        textColor: Theme.of(context).colorScheme.onSurface,
                         onTap: () => Navigator.pushAndRemoveUntil(
                           context,
                           MaterialPageRoute(builder: (_) => const HomeScreen()),
@@ -358,6 +354,21 @@ class _ResultScreenState extends State<ResultScreen>
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 12),
+                _ActionButton(
+                  icon: Icons.compare_arrows_rounded,
+                  label: 'مقارنة الموردين (أسعار المواد)',
+                  color: AppTheme.accent,
+                  textColor: Colors.white,
+                  onTap: () {
+                    Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => MarketplaceScreen(
+                                  quantities: widget.result.quantities,
+                                )));
+                  },
                 ),
                 const SizedBox(height: 12),
 
@@ -383,11 +394,11 @@ class _ResultScreenState extends State<ResultScreen>
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Icon(Icons.send_rounded,
-                            color: Color(0xFF66BB6A), size: 18),
+                            color: Color(0xFF2E7D32), size: 18),
                         const SizedBox(width: 8),
                         Text('إرسال طلب للمورد',
                             style: GoogleFonts.cairo(
-                              color: const Color(0xFF66BB6A),
+                              color: const Color(0xFF2E7D32),
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
                             )),
@@ -435,7 +446,7 @@ class _MaterialCard extends StatelessWidget {
             const SizedBox(width: 6),
             Text(label,
                 style: GoogleFonts.cairo(
-                    color: Colors.white.withOpacity(0.6), fontSize: 12)),
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6), fontSize: 12)),
           ]),
           const Spacer(),
           Text(value,
@@ -446,7 +457,7 @@ class _MaterialCard extends StatelessWidget {
               )),
           Text(sub,
               style: GoogleFonts.cairo(
-                  color: Colors.white.withOpacity(0.4), fontSize: 11)),
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4), fontSize: 11)),
         ],
       ),
     );
@@ -458,12 +469,14 @@ class _ActionButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final Color color;
+  final Color textColor;
   final VoidCallback onTap;
 
   const _ActionButton({
     required this.icon,
     required this.label,
     required this.color,
+    required this.textColor,
     required this.onTap,
   });
 
@@ -480,17 +493,23 @@ class _ActionButton extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: Colors.white, size: 18),
-            const SizedBox(width: 8),
-            Text(label,
-                style: GoogleFonts.cairo(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                )),
+            Icon(icon, color: textColor, size: 18),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.cairo(
+                    color: textColor,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  )),
+            ),
           ],
         ),
       ),
     );
   }
 }
+

@@ -33,7 +33,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
 
   List<PriceQuote> _allQuotes      = [];
   List<PriceQuote> _filteredQuotes = [];
-  List<PriceQuote> _selectedForComparison = [];
+  final List<PriceQuote> _selectedForComparison = [];
   final Map<String, double> _lastTotalBySupplier = {};
 
   AppCurrency     _displayCurrency = AppCurrency.sar;
@@ -125,7 +125,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0D1117),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Column(
             children: [
@@ -172,11 +172,11 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.08),
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.arrow_forward_ios_rounded,
-                  color: Colors.white, size: 18),
+              child: Icon(Icons.arrow_forward_ios_rounded,
+                  color: Theme.of(context).colorScheme.onSurface, size: 18),
             ),
           ),
           const SizedBox(width: 12),
@@ -186,14 +186,14 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
               children: [
                 Text('أسعار الموردين',
                     style: GoogleFonts.cairo(
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                     )),
                 Text(
                   '${_allQuotes.length} عرض سعر متاح',
                   style: GoogleFonts.cairo(
-                    color: Colors.white.withOpacity(0.4),
+                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
                     fontSize: 12,
                   ),
                 ),
@@ -212,9 +212,9 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.05),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.1)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -241,7 +241,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
               child: Text(
                 c.code,
                 style: GoogleFonts.cairo(
-                  color: isSelected ? AppTheme.accent : Colors.white.withOpacity(0.4),
+                  color: isSelected ? AppTheme.accent : Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
                   fontSize: 10,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
                 ),
@@ -265,15 +265,15 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
               _searchQuery = v;
               _applyFilters();
             },
-            style: GoogleFonts.cairo(color: Colors.white, fontSize: 14),
+            style: GoogleFonts.cairo(color: Theme.of(context).colorScheme.onSurface, fontSize: 14),
             decoration: InputDecoration(
               hintText: 'ابحث عن مورد...',
               hintStyle: GoogleFonts.cairo(
-                  color: Colors.white.withOpacity(0.3), fontSize: 14),
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3), fontSize: 14),
               prefixIcon: Icon(Icons.search_rounded,
-                  color: Colors.white.withOpacity(0.3)),
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3)),
               filled: true,
-              fillColor: Colors.white.withOpacity(0.06),
+              fillColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.06),
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               border: OutlineInputBorder(
@@ -283,7 +283,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide:
-                    BorderSide(color: Colors.white.withOpacity(0.1)),
+                    BorderSide(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.1)),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -313,12 +313,12 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppTheme.accent.withOpacity(0.15)
-                        : Colors.white.withOpacity(0.05),
-                    borderRadius: BorderRadius.circular(20),
+                        : Theme.of(context).colorScheme.onSurface.withOpacity(0.05),
+                    borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: isSelected
                           ? AppTheme.accent
-                          : Colors.white.withOpacity(0.1),
+                          : Theme.of(context).colorScheme.onSurface.withOpacity(0.1),
                     ),
                   ),
                   child: Text(
@@ -326,7 +326,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                     style: GoogleFonts.cairo(
                       color: isSelected
                           ? AppTheme.accent
-                          : Colors.white.withOpacity(0.5),
+                          : Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
                       fontSize: 12,
                       fontWeight: isSelected
                           ? FontWeight.w700
@@ -353,7 +353,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     return RefreshIndicator(
       onRefresh: _onRefresh,
       color: AppTheme.accent,
-      backgroundColor: const Color(0xFF1A2535),
+      backgroundColor: Theme.of(context).cardColor,
       displacement: 40,
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
@@ -394,14 +394,14 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         decoration: BoxDecoration(
           color: isSelected
               ? AppTheme.accent.withOpacity(0.1)
-              : Colors.white.withOpacity(0.04),
+              : Theme.of(context).colorScheme.onSurface.withOpacity(0.04),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected
                 ? AppTheme.accent
                 : isCheapest
                     ? AppTheme.success.withOpacity(0.5)
-                    : Colors.white.withOpacity(0.08),
+                    : Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
             width: isSelected || isCheapest ? 1.5 : 1,
           ),
         ),
@@ -419,7 +419,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                     decoration: BoxDecoration(
                       color: rank == 1
                           ? AppTheme.accent.withOpacity(0.2)
-                          : Colors.white.withOpacity(0.08),
+                          : Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
                       shape: BoxShape.circle,
                     ),
                     child: Center(
@@ -428,7 +428,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                         style: GoogleFonts.cairo(
                           color: rank == 1
                               ? AppTheme.accent
-                              : Colors.white.withOpacity(0.5),
+                              : Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),
@@ -447,7 +447,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                               child: Text(
                                 quote.supplierName,
                                 style: GoogleFonts.cairo(
-                                  color: Colors.white,
+                                  color: Theme.of(context).colorScheme.onSurface,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -463,7 +463,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                 decoration: BoxDecoration(
                                   color:
                                       AppTheme.success.withOpacity(0.15),
-                                  borderRadius: BorderRadius.circular(20),
+                                  borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
                                       color: AppTheme.success
                                           .withOpacity(0.4)),
@@ -490,7 +490,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                               Text(
                                 '${quote.overallRating.toStringAsFixed(1)} (${quote.reviewCount} تقييم)',
                                 style: GoogleFonts.cairo(
-                                  color: Colors.white.withOpacity(0.5),
+                                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
                                   fontSize: 11,
                                 ),
                               ),
@@ -500,7 +500,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                           Text(
                             'لا توجد تقييمات بعد',
                             style: GoogleFonts.cairo(
-                              color: Colors.white.withOpacity(0.3),
+                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
                               fontSize: 11,
                             ),
                           ),
@@ -526,7 +526,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                       Text(
                         quote.includesVAT ? 'شامل الضريبة' : '+ ضريبة 15%',
                         style: GoogleFonts.cairo(
-                          color: Colors.white.withOpacity(0.3),
+                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
                           fontSize: 10,
                         ),
                       ),
@@ -537,7 +537,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
 
               const SizedBox(height: 12),
               // فاصل
-              Divider(color: Colors.white.withOpacity(0.06), height: 1),
+              Divider(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.06), height: 1),
               const SizedBox(height: 12),
 
               // ✅ سطر التحديثات — يظهر فقط إذا كانت هناك مواد محدَّثة
@@ -568,7 +568,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                           Text(
                             '— ${item.formattedUpdateDate}',
                             style: GoogleFonts.cairo(
-                              color: Colors.white.withOpacity(0.4),
+                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
                               fontSize: 11,
                             ),
                           ),
@@ -639,12 +639,12 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                       decoration: BoxDecoration(
                         color: isSelected
                             ? AppTheme.accent.withOpacity(0.2)
-                            : Colors.white.withOpacity(0.06),
-                        borderRadius: BorderRadius.circular(20),
+                            : Theme.of(context).colorScheme.onSurface.withOpacity(0.06),
+                        borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                           color: isSelected
                               ? AppTheme.accent
-                              : Colors.white.withOpacity(0.15),
+                              : Theme.of(context).colorScheme.onSurface.withOpacity(0.15),
                         ),
                       ),
                       child: Row(
@@ -656,7 +656,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                 : Icons.add_rounded,
                             color: isSelected
                                 ? AppTheme.accent
-                                : Colors.white.withOpacity(0.5),
+                                : Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
                             size: 14,
                           ),
                           const SizedBox(width: 4),
@@ -665,7 +665,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                             style: GoogleFonts.cairo(
                               color: isSelected
                                   ? AppTheme.accent
-                                  : Colors.white.withOpacity(0.5),
+                                  : Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
                               fontSize: 11,
                               fontWeight: isSelected
                                   ? FontWeight.w700
@@ -695,7 +695,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         Text(
           'جاري جلب أسعار الموردين...',
           style: GoogleFonts.cairo(
-              color: Colors.white.withOpacity(0.5), fontSize: 14),
+              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5), fontSize: 14),
         ),
       ],
     );
@@ -708,15 +708,15 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.store_mall_directory_outlined,
-              size: 72, color: Colors.white.withOpacity(0.2)),
+              size: 72, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2)),
           const SizedBox(height: 16),
           Text('لا توجد عروض أسعار متاحة',
               style: GoogleFonts.cairo(
-                  color: Colors.white.withOpacity(0.5), fontSize: 16)),
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5), fontSize: 16)),
           const SizedBox(height: 8),
           Text('لم يُدرِج أي مورد أسعاره بعد',
               style: GoogleFonts.cairo(
-                  color: Colors.white.withOpacity(0.3), fontSize: 13)),
+                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3), fontSize: 13)),
         ],
       ),
     );
@@ -735,3 +735,4 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     );
   }
 }
+

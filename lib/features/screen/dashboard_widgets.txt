@@ -1,0 +1,224 @@
+
+// ============================================================
+// 📊 New Grid Dashboard View
+// ============================================================
+class _AdminDashboardView extends StatelessWidget {
+  final Function(int) onNavigate;
+  const _AdminDashboardView({required this.onNavigate, Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    
+    return Container(
+      color: _bgColor,
+      child: CustomScrollView(
+        slivers: [
+          // ── Header ──────────────────────────────────────────────
+          SliverAppBar(
+            backgroundColor: _bgColor,
+            floating: true,
+            centerTitle: true,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.logout_rounded, color: _textDark),
+              onPressed: () => _confirmLogout(context),
+            ),
+            title: Text(l10n.dashboard, style: GoogleFonts.cairo(fontSize: 18, fontWeight: FontWeight.w800, color: _textDark)),
+            actions: [
+               const _ThemeToggleSmall(),
+               IconButton(
+                 icon: const Icon(Icons.notifications_none_rounded, color: _textDark),
+                 onPressed: () {},
+               ),
+               const SizedBox(width: 8),
+            ],
+          ),
+
+          // ── Stats Summary (Optional/Modern) ─────────────────────
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+              child: Text(
+                l10n.welcome,
+                style: GoogleFonts.cairo(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.white),
+              ),
+            ),
+          ),
+
+          // ── Grid Cards ──────────────────────────────────────────
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 120),
+            sliver: SliverGrid(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+                childAspectRatio: 0.95,
+              ),
+              delegate: SliverChildListDelegate([
+                _DashboardCard(
+                  title: l10n.manageUsers,
+                  icon: Icons.people_alt_rounded,
+                  onTap: () => onNavigate(1),
+                ),
+                _DashboardCard(
+                  title: l10n.reports,
+                  icon: Icons.analytics_rounded,
+                  onTap: () => onNavigate(3),
+                ),
+                _DashboardCard(
+                  title: l10n.incomingRequests,
+                  icon: Icons.receipt_long_rounded,
+                  onTap: () => _showComingSoon(context, l10n.incomingRequests),
+                ),
+                _DashboardCard(
+                  title: l10n.engineeringStandards,
+                  icon: Icons.architecture_rounded,
+                  onTap: () => _showComingSoon(context, l10n.engineeringStandards),
+                ),
+                _DashboardCard(
+                  title: l10n.notifications,
+                  icon: Icons.notifications_active_rounded,
+                  onTap: () {},
+                ),
+                _DashboardCard(
+                  title: l10n.generalSettings,
+                  icon: Icons.settings_suggest_rounded,
+                  onTap: () => onNavigate(2),
+                ),
+                _DashboardCard(
+                  title: l10n.profile,
+                  icon: Icons.person_pin_rounded,
+                  onTap: () {},
+                ),
+                _DashboardCard(
+                  title: l10n.logout,
+                  icon: Icons.power_settings_new_rounded,
+                  onTap: () => _confirmLogout(context),
+                  isDestructive: true,
+                ),
+              ]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showComingSoon(BuildContext context, String feature) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$feature 🚧 قريباً', style: GoogleFonts.cairo()),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: _surfaceColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: _surfaceColor,
+        title: Text(l10n.logout, style: GoogleFonts.cairo(color: _textDark)),
+        content: Text(l10n.logoutConfirm, style: GoogleFonts.cairo(color: _textMuted)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel, style: GoogleFonts.cairo(color: _textMuted))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.logout, style: GoogleFonts.cairo(color: _errorColor))),
+        ],
+      ),
+    );
+    if (ok == true && context.mounted) {
+      await AuthService().signOut();
+      if (context.mounted) Navigator.pushReplacementNamed(context, '/login');
+    }
+  }
+}
+
+class _DashboardCard extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool isDestructive;
+
+  const _DashboardCard({
+    required this.title,
+    required this.icon,
+    required this.onTap,
+    this.isDestructive = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(28),
+        child: Container(
+          decoration: BoxDecoration(
+            color: _surfaceColor,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: Colors.white.withOpacity(0.03)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: (isDestructive ? _errorColor : _warningColor).withOpacity(0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon,
+                  size: 32,
+                  color: isDestructive ? _errorColor : _warningColor,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.cairo(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white.withOpacity(0.9),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemeToggleSmall extends StatelessWidget {
+  const _ThemeToggleSmall();
+  @override
+  Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    return IconButton(
+      icon: Icon(
+        themeProvider.isDark ? Icons.wb_sunny_rounded : Icons.nightlight_round,
+        color: _textDark,
+        size: 20,
+      ),
+      onPressed: () => themeProvider.toggle(),
+    );
+  }
+}
