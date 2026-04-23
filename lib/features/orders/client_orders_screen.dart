@@ -32,7 +32,7 @@ class _ClientOrdersScreenState extends State<ClientOrdersScreen> {
     if (userId.isEmpty) {
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        body: const Center(child: CircularProgressIndicator(color: AppTheme.accent)),
+        body: Center(child: CircularProgressIndicator(color: Theme.of(context).colorScheme.secondary)),
       );
     }
 
@@ -48,7 +48,7 @@ class _ClientOrdersScreenState extends State<ClientOrdersScreen> {
                 stream: RequestService().getClientRequestsStream(userId),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator(color: AppTheme.accent));
+                    return Center(child: CircularProgressIndicator(color: Theme.of(context).colorScheme.secondary));
                   }
 
                   final allRequests = snapshot.data ?? [];
@@ -87,12 +87,21 @@ class _ClientOrdersScreenState extends State<ClientOrdersScreen> {
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(bottom: 82), // Lift above MainShell navbar
         child: FloatingActionButton.extended(
-          backgroundColor: AppTheme.accent,
+          backgroundColor: const Color(0xFF0D47A1), // Explicit Primary Dark Blue
+          elevation: 4,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           onPressed: () => Navigator.push(
               context, MaterialPageRoute(builder: (_) => const SendRequestScreen())),
-          icon: const Icon(Icons.add_rounded, color: Colors.white),
-          label: Text(l10n.newRequest,
-              style: GoogleFonts.cairo(color: Colors.white, fontWeight: FontWeight.w700)),
+          icon: const Icon(Icons.add_rounded, color: Colors.white, size: 22),
+          label: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4.0),
+            child: Text(l10n.newRequest,
+                style: GoogleFonts.cairo(
+                  color: Colors.white, 
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                )),
+          ),
         ),
       ),
     );
@@ -143,7 +152,7 @@ class _ClientOrdersScreenState extends State<ClientOrdersScreen> {
           final opt = options[i];
           final isSelected = _filterStatus == opt;
           final label = opt == null ? l10n.all : _getStatusLabel(l10n, opt);
-          final color = _statusColor(opt);
+          final color = _statusColor(context, opt);
           return GestureDetector(
             onTap: () => setState(() => _filterStatus = opt),
             child: AnimatedContainer(
@@ -195,13 +204,13 @@ class _ClientOrdersScreenState extends State<ClientOrdersScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             decoration: BoxDecoration(
-              color: AppTheme.accent.withOpacity(0.15),
+              color: Theme.of(context).colorScheme.secondary.withOpacity(0.15),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.accent.withOpacity(0.5)),
+              border: Border.all(color: Theme.of(context).colorScheme.secondary.withOpacity(0.5)),
             ),
             child: Text(l10n.sendNewRequest,
                 style: GoogleFonts.cairo(
-                    color: AppTheme.accent,
+                    color: Theme.of(context).colorScheme.secondary,
                     fontWeight: FontWeight.w700,
                     fontSize: 14)),
           ),
@@ -218,12 +227,12 @@ class _ClientOrdersScreenState extends State<ClientOrdersScreen> {
     }
   }
 
-  Color _statusColor(RequestStatus? status) {
+  Color _statusColor(BuildContext context, RequestStatus? status) {
     switch (status) {
-      case RequestStatus.pending:  return AppTheme.accent;
+      case RequestStatus.pending:  return Theme.of(context).colorScheme.secondary;
       case RequestStatus.accepted: return AppTheme.success;
-      case RequestStatus.rejected: return AppTheme.error;
-      case null:                   return AppTheme.primaryLight;
+      case RequestStatus.rejected: return Theme.of(context).colorScheme.error;
+      case null:                   return Theme.of(context).colorScheme.primary;
     }
   }
 }
@@ -235,7 +244,7 @@ class _RequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final statusColor = _statusColor(request.status);
+    final statusColor = _statusColor(context, request.status);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -312,6 +321,34 @@ class _RequestCard extends StatelessWidget {
                   color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
                   fontSize: 11)),
         ]),
+        if (request.status == RequestStatus.rejected && request.rejectionReason != null && request.rejectionReason!.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.error.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Theme.of(context).colorScheme.error.withOpacity(0.2))),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.info_outline_rounded, size: 14, color: Theme.of(context).colorScheme.error),
+                    const SizedBox(width: 4),
+                    Text('سبب الرفض:', style: GoogleFonts.cairo(color: Theme.of(context).colorScheme.error, fontSize: 12, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(request.rejectionReason!,
+                    style: GoogleFonts.cairo(
+                        color: Theme.of(context).colorScheme.error.withOpacity(0.9),
+                        fontSize: 12)),
+              ],
+            ),
+          ),
+        ],
         if (request.notes != null && request.notes!.isNotEmpty) ...[
           const SizedBox(height: 8),
           Container(
@@ -339,11 +376,11 @@ class _RequestCard extends StatelessWidget {
     }
   }
 
-  Color _statusColor(RequestStatus s) {
+  Color _statusColor(BuildContext context, RequestStatus s) {
     switch (s) {
-      case RequestStatus.pending:  return AppTheme.accent;
+      case RequestStatus.pending:  return Theme.of(context).colorScheme.secondary;
       case RequestStatus.accepted: return AppTheme.success;
-      case RequestStatus.rejected: return AppTheme.error;
+      case RequestStatus.rejected: return Theme.of(context).colorScheme.error;
     }
   }
 

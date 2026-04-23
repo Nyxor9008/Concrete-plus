@@ -6,7 +6,6 @@ import '../../core/utils/validators.dart';
 import '../../core/widgets/auth_widgets.dart';
 import '../../providers/auth_provider.dart';
 import '../../data/services/notification_service.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 
 
 class ForgotPasswordScreen extends StatefulWidget {
@@ -53,22 +52,24 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: const Color(0xFF0D1117),
+    final theme = Theme.of(context);
+    final onSurface = theme.colorScheme.onSurface;
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Scaffold(
+        backgroundColor: theme.scaffoldBackgroundColor,
         appBar: AppBar(
-          backgroundColor: const Color(0xFF161B22),
+          backgroundColor: theme.cardColor,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            icon: Icon(Icons.arrow_back_ios_new_rounded, color: onSurface, size: 20),
             onPressed: () => Navigator.pop(context),
           ),
           centerTitle: true,
           title: Text(
             'استعادة كلمة المرور',
             style: GoogleFonts.cairo(
-              color: Colors.white,
+              color: onSurface,
               fontSize: 18,
               fontWeight: FontWeight.w800,
             ),
@@ -77,14 +78,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         body: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-            child: _sent ? _buildSentState() : _buildForm(),
+            child: _sent ? _buildSentState(theme, onSurface, isDark) : _buildForm(theme, onSurface, isDark),
           ),
         ),
-      ),
     );
   }
 
-  Widget _buildSentState() {
+  Widget _buildSentState(ThemeData theme, Color onSurface, bool isDark) {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -92,8 +92,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           width: 100,
           height: 100,
           decoration: BoxDecoration(
-            color: const Color(0xFF161B22),
+            color: theme.cardColor,
             borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: onSurface.withOpacity(0.05)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(isDark ? 0.3 : 0.05),
+                blurRadius: 20,
+              ),
+            ],
           ),
           child: const Icon(Icons.mark_email_read_rounded,
               color: AppTheme.accent, size: 48),
@@ -104,7 +111,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           style: GoogleFonts.cairo(
             fontSize: 28,
             fontWeight: FontWeight.w900,
-            color: Colors.white,
+            color: onSurface,
           ),
         ),
         const SizedBox(height: 16),
@@ -114,18 +121,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           'تحقق من بريدك الإلكتروني واتبع الرابط.',
           style: GoogleFonts.cairo(
             fontSize: 15,
-            color: Colors.white.withValues(alpha: 0.7),
+            color: onSurface.withOpacity(0.7),
           ),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),
-        // تنبيه بخصوص الـ Spam
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.amber.withValues(alpha: 0.1),
+            color: Colors.amber.withOpacity(0.1),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
+            border: Border.all(color: Colors.amber.withOpacity(0.3)),
           ),
           child: Row(
             children: [
@@ -135,7 +141,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 child: Text(
                   'ملاحظة: إذا لم تجد الرسالة، يرجى التحقق من مجلد البريد العشوائي (Spam).',
                   style: GoogleFonts.cairo(
-                    color: Colors.amber.shade200,
+                    color: isDark ? Colors.amber.shade200 : Colors.amber.shade900,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -154,48 +160,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     );
   }
 
-  Widget _buildForm() {
+  Widget _buildForm(ThemeData theme, Color onSurface, bool isDark) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(
-          child: Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(
-              color: const Color(0xFF161B22),
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.2),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: const Icon(Icons.lock_reset_rounded,
-                color: AppTheme.accent, size: 40),
-          ),
-        ),
-        const SizedBox(height: 32),
-        Text(
-          'نسيت كلمة المرور؟',
-          style: GoogleFonts.cairo(
-            fontSize: 28,
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-          ),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'أدخل بريدك الإلكتروني وسنرسل لك رابطاً لإعادة التعيين.',
-          style: GoogleFonts.cairo(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Colors.white.withValues(alpha: 0.5),
-          ),
-          textAlign: TextAlign.center,
+        AuthHeader(
+          title: 'نسيت كلمة المرور؟',
+          subtitle: 'أدخل بريدك الإلكتروني وسنرسل لك رابطاً لإعادة التعيين.',
         ),
         const SizedBox(height: 48),
 
@@ -207,12 +178,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         Container(
           padding: const EdgeInsets.all(28),
           decoration: BoxDecoration(
-            color: const Color(0xFF161B22),
+            color: theme.cardColor,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+            border: Border.all(color: onSurface.withOpacity(0.05)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.4),
+                color: Colors.black.withOpacity(isDark ? 0.4 : 0.05),
                 blurRadius: 40,
                 offset: const Offset(0, 20),
               ),

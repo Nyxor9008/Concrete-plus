@@ -14,6 +14,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class SupplierReview {
   final String? id;           // معرف الوثيقة في Firestore
   final String supplierId;    // معرف المورد الذي يخص هذا التقييم
+  final String supplierName;  // اسم المورد للعرض
   final String userId;        // معرف المستخدم الذي كتب التقييم
   final String userName;      // اسم المستخدم للعرض
   final double qualityScore;      // تقييم الجودة (1.0 - 5.0)
@@ -25,6 +26,7 @@ class SupplierReview {
   const SupplierReview({
     this.id,
     required this.supplierId,
+    this.supplierName = '',
     required this.userId,
     required this.userName,
     required this.qualityScore,
@@ -42,6 +44,7 @@ class SupplierReview {
   // ── تحويل إلى Map لحفظه في Firestore ─────────────────────
   Map<String, dynamic> toFirestore() => {
     'supplierId':       supplierId,
+    'supplierName':     supplierName,
     'userId':           userId,
     'userName':         userName,
     'qualityScore':     qualityScore,
@@ -58,8 +61,9 @@ class SupplierReview {
     return SupplierReview(
       id:               doc.id,
       supplierId:       d['supplierId'] ?? '',
+      supplierName:     d['supplierName'] ?? '',
       userId:           d['userId'] ?? '',
-      userName:         d['userName'] ?? 'مستخدم',
+      userName:         d['userName'] ?? '',
       qualityScore:     (d['qualityScore'] as num).toDouble(),
       punctualityScore: (d['punctualityScore'] as num).toDouble(),
       serviceScore:     (d['serviceScore'] as num).toDouble(),

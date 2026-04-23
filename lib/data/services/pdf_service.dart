@@ -135,7 +135,7 @@ class PdfService {
                   borderRadius: pw.BorderRadius.circular(8),
                 ),
                 child: pw.Text(
-                  'Tiez',
+                  'خرسانة بلس ',
                   style: pw.TextStyle(
                     font: fontBold,
                     fontSize: 22,
@@ -146,7 +146,7 @@ class PdfService {
               ),
               pw.SizedBox(height: 4),
               pw.Text(
-                'منصة المقاولات الذكية',
+                'منصة خرسانة بلس',
                 style: pw.TextStyle(
                   font: fontRegular,
                   fontSize: 9,
@@ -407,7 +407,7 @@ class PdfService {
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
             pw.Text(
-              'tiez — منصة المقاولات الذكية © ${now.year}',
+              'خرسانة بلس © ${now.year}',
               style: pw.TextStyle(
                   font: fontRegular, fontSize: 8, color: _colorGray),
             ),

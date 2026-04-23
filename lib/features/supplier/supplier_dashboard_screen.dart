@@ -17,6 +17,7 @@ import '../../data/services/supplier_service.dart';
 import '../../providers/auth_provider.dart';
 import '../home/notification_screen.dart'; // Add for navigation to notifications
 import 'supplier_price_editor_screen.dart';
+import 'supplier_settings_screen.dart';
 import '../orders/supplier_requests_screen.dart';
 
 class SupplierDashboardScreen extends StatefulWidget {
@@ -125,9 +126,7 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
         }
         SystemNavigator.pop();
       },
-      child: Directionality(
-        textDirection: TextDirection.rtl,
-        child: Scaffold(
+      child: Scaffold(
           // خلفية داكنة متسقة مع باقي التطبيق
           backgroundColor: theme.scaffoldBackgroundColor,
           body: SafeArea(
@@ -154,7 +153,6 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
                     color: Colors.white, fontWeight: FontWeight.w700)),
           ),
         ),
-      ),
     );
   }
 
@@ -202,64 +200,42 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
               ],
             ),
           ),
-          // أيقونة الإشعارات مع Badge
-          GestureDetector(
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const NotificationScreen()),
-            ),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: theme.cardColor,
-                    borderRadius: BorderRadius.circular(13),
-                    border: Border.all(color: theme.dividerColor),
-                  ),
-                  child: Icon(Icons.notifications_outlined, color: primaryColor, size: 20),
-                ),
-                if (_unreadCount > 0)
-                  Positioned(
-                    top: -4,
-                    left: -4,
-                    child: Container(
-                      constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                      decoration: BoxDecoration(
-                        color: AppTheme.error,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: theme.scaffoldBackgroundColor, width: 1.5),
-                      ),
-                      child: Text(
-                        _unreadCount > 99 ? '99+' : '$_unreadCount',
-                        style: GoogleFonts.cairo(
-                          color: Colors.white,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        textAlign: TextAlign.center,
+          // زر الإشعارات
+          Stack(
+            children: [
+              IconButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const NotificationScreen(),
+                    ),
+                  );
+                },
+                icon: Icon(Icons.notifications_none_rounded, color: primaryColor, size: 28),
+                tooltip: 'الإشعارات',
+              ),
+              if (_unreadCount > 0)
+                Positioned(
+                  right: 8,
+                  top: 8,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(
+                      color: AppTheme.error,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      '$_unreadCount',
+                      style: GoogleFonts.cairo(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          // زر تسجيل الخروج
-          IconButton(
-            onPressed:() async {
-              await AuthService().signOut();
-              if (context.mounted) {
-                Navigator.pushNamedAndRemoveUntil(
-                    context, '/login', (_) => false);
-              }
-            },
-            icon: Icon(Icons.logout_rounded,
-                color: primaryColor.withOpacity(0.5)),
-            tooltip: 'تسجيل الخروج',
+                ),
+            ],
           ),
         ],
       ),
@@ -349,62 +325,6 @@ class _SupplierDashboardScreenState extends State<SupplierDashboardScreen> {
                 icon: Icons.verified_outlined,
                 label: 'حالة الحساب',
                 value: 'نشط ✅', primaryColor: primaryColor),
-            // خط فاصل رأسي
-            Container(
-              width: 1,
-              height: 50,
-              color: primaryColor.withOpacity(0.1),
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-            ),
-            // زر الطلبات الواردة
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const SupplierRequestsScreen(),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Icon(Icons.inbox_outlined, color: AppTheme.accent, size: 22),
-                        if (_unreadCount > 0)
-                          Positioned(
-                            top: -4,
-                            right: -4,
-                            child: Container(
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                color: AppTheme.error,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: theme.scaffoldBackgroundColor, width: 1.5),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text('الطلبات',
-                        style: GoogleFonts.cairo(
-                          color: primaryColor,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        )),
-                    Text('الواردة',
-                        style: GoogleFonts.cairo(
-                          color: primaryColor.withOpacity(0.5),
-                          fontSize: 11,
-                        )),
-                  ],
-                ),
-              ),
-            ),
           ],
         ),
     );

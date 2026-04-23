@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../data/models/app_user.dart';
 import '../data/services/auth_service.dart';
+import '../data/services/storage_service.dart';
 import 'dart:async';
 
 enum AuthStatus { initial, loading, authenticated, unauthenticated, error }
@@ -188,6 +190,38 @@ class AuthProvider extends ChangeNotifier {
       _status = AuthStatus.unauthenticated;
       notifyListeners();
       return true;
+    } catch (e) {
+      _setError(AuthService.arabicError(e));
+      return false;
+    }
+  }
+
+  // ── رفع وتحديث الصورة الشخصية ──────────────────────────
+  Future<bool> updateProfileImage(File file) async {
+    if (_user == null) return false;
+    try {
+      _status = AuthStatus.loading;
+      notifyListeners();
+
+      final storage = StorageService();
+      final url = await storage.uploadProfileImage(_user!.uid, file);
+      
+      if (url != null) {
+        // Update Firestore
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(_user!.uid)
+            .update({'photoUrl': url});
+        
+        // Update local state
+        _user = _user!.copyWith(photoUrl: url);
+        _status = AuthStatus.authenticated;
+        notifyListeners();
+        return true;
+      }
+      
+      _setError('فشل رفع الصورة');
+      return false;
     } catch (e) {
       _setError(AuthService.arabicError(e));
       return false;

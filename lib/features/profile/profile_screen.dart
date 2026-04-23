@@ -4,12 +4,14 @@
 // ============================================================
 
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/utils/app_theme.dart';
 import '../../data/models/app_user.dart';
 import '../../data/services/auth_service.dart';
+import '../../data/services/storage_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../providers/locale_provider.dart'; // 🌍 NEW
@@ -24,9 +26,11 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen>
     with SingleTickerProviderStateMixin {
+  bool _notificationsEnabled = true;
   late AnimationController _animCtrl;
   late Animation<double> _fadeAnim;
   late Animation<Offset> _slideAnim;
+  late Color localAcc;
 
   @override
   void initState() {
@@ -52,21 +56,33 @@ class _ProfileScreenState extends State<ProfileScreen>
   @override
   Widget build(BuildContext context) {
     final user = Provider.of<AuthProvider>(context).user;
-
     final l10n = AppLocalizations.of(context)!;
+    final isDark = Provider.of<ThemeProvider>(context).isDark;
+    localAcc = isDark ? Colors.white70 : const Color(0xFF0D47A1); // Strict Blue in Light Mode
+    
+    // Local colors for "Black and Light Black" look
+    final localBg   = isDark ? const Color(0xFF060D1A) : const Color(0xFFF0F4FA); // Soft clean white-blue background
+    final localSurf = isDark ? const Color(0xFF112235) : Colors.white;
 
     if (user == null) {
       return Scaffold(
-        key: ValueKey(Provider.of<ThemeProvider>(context).isDark),
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        key: ValueKey(isDark),
+        backgroundColor: localBg,
         body: const Center(child: CircularProgressIndicator()),
       );
     }
 
-    return Scaffold(
-        key: ValueKey(Provider.of<ThemeProvider>(context).isDark),
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        body: FadeTransition(
+    return Theme(
+      data: Theme.of(context).copyWith(
+        scaffoldBackgroundColor: localBg,
+        cardColor: localSurf,
+      ),
+      child: Builder(
+        builder: (context) {
+          return Scaffold(
+              key: ValueKey(isDark),
+              backgroundColor: localBg,
+              body: FadeTransition(
           opacity: _fadeAnim,
           child: SlideTransition(
             position: _slideAnim,
@@ -78,97 +94,83 @@ class _ProfileScreenState extends State<ProfileScreen>
                 SliverToBoxAdapter(
                   child: Column(
                     children: [
-                      const SizedBox(height: 20),
-
-                      _buildInfoCard(user),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 10),
 
                       _buildSection(
-                        title: l10n.generalSettings,
-                        icon: '⚙️',
+                        title: l10n.generalSettings, // General Settings
+                        iconData: Icons.settings,
                         tiles: [
-                          _buildTile(
-                            icon: Icons.edit_outlined,
-                            iconColor: AppTheme.accent,
-                            title: l10n.editProfile,
-                            subtitle: l10n.editProfileDesc,
-                            onTap: () => _showEditProfileSheet(context, user),
-                          ),
-                          _buildTile(
-                            icon: Icons.lock_outline_rounded,
-                            iconColor: Colors.blue,
-                            title: l10n.security, // OR "كلمة المرور"
-                            subtitle: l10n.changePasswordDesc,
-                            onTap: () => _showChangePasswordDialog(context),
-                          ),
+                          _buildThemeTile(context, l10n),
+                          _divider(),
                           _buildTile(
                             icon: Icons.language_rounded,
-                            iconColor: Colors.green,
+                            iconColor: localAcc,
                             title: l10n.language,
-                            subtitle: _currentLangName(context), // dynamic current language
+                            subtitle: _currentLangName(context),
                             onTap: () => _showLanguageDialog(context),
                           ),
+                          _divider(),
+                          _buildNotificationTile(context, l10n),
+                          _divider(),
+                          _buildTile(
+                            icon: Icons.lock_outline_rounded,
+                            iconColor: localAcc,
+                            title: l10n.security,
+                            subtitle: '',
+                            onTap: () => Navigator.pushNamed(context, '/change-password'),
+                          ),
                         ],
                       ),
 
-                      const SizedBox(height: 16),
+                      // (Account Actions removed per user request)
 
                       _buildSection(
-                        title: l10n.appName, // OR "التطبيق"
-                        icon: '📱',
+                        title: l10n.legalAndSupport,
+                        iconData: Icons.support_agent_rounded,
                         tiles: [
                           _buildTile(
-                            icon: Icons.info_outline_rounded,
-                            iconColor: Colors.teal,
-                            title: l10n.aboutApp,
-                            subtitle: 'v1.0.0',
-                            onTap: () => _showAboutDialog(context),
+                            icon: Icons.headset_mic_rounded,
+                            iconColor: localAcc,
+                            title: l10n.supportAndHelp,
+                            subtitle: '',
+                            onTap: () => _showSupportDialog(context),
                           ),
-
+                          _divider(),
+                          _buildTile(
+                            icon: Icons.privacy_tip_outlined,
+                            iconColor: localAcc,
+                            title: l10n.privacyPolicy,
+                            subtitle: '',
+                            onTap: () => _showPrivacyPolicyDialog(context),
+                          ),
+                          _divider(),
                           _buildTile(
                             icon: Icons.menu_book_outlined,
-                            iconColor: Colors.orange,
+                            iconColor: localAcc,
                             title: l10n.engineeringStandards,
-                            subtitle: 'ACI / BS Standards',
+                            subtitle: '',
                             onTap: () => _showStandardsDialog(context),
                           ),
-
-                          // 🌙 NEW DARK MODE TOGGLE
-                          _buildThemeTile(context, l10n),
-                        ],
+                          _divider(),
+                          _buildTile(
+                            icon: Icons.delete_forever_rounded,
+                            iconColor: AppTheme.error,
+                            title: l10n.deleteAccount,
+                            subtitle: '',
+                            onTap: () => Navigator.pushNamed(context, '/delete-account'),
+                          ),
+                          _divider(),
+                          _buildTile(
+                            icon: Icons.logout_rounded,
+                            iconColor: AppTheme.error,
+                            title: l10n.logout,
+                            subtitle: '',
+                            onTap: () => _confirmLogout(context),
+                          ),
+                        ]
                       ),
 
-                      const SizedBox(height: 16),
-
-                      // 🔄 NEW: Account Role Switching Section
-                      if (user.role != UserRole.admin) ...[
-                        _buildSection(
-                          title: 'إجراءات الحساب', 
-                          icon: '🔄',
-                          tiles: [
-                            if (user.isClient)
-                              _buildTile(
-                                icon: Icons.store_outlined,
-                                iconColor: AppTheme.supplierColor,
-                                title: 'التقديم كمورد',
-                                subtitle: 'ابدأ في تقديم عروض أسعار للخرسانة والحديد',
-                                onTap: () => _showBecomeSupplierDialog(context),
-                              ),
-                            if (user.isSupplier)
-                              _buildTile(
-                                icon: Icons.person_outline_rounded,
-                                iconColor: AppTheme.clientColor,
-                                title: 'التحويل لحساب عميل',
-                                subtitle: 'تصفح السوق واطلب مواد البناء',
-                                onTap: () => _showSwitchToClientDialog(context),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-
-                      _buildLogoutButton(context),
-                      const SizedBox(height: 100), // مساحة كافية لظهور الزر فوق الناف بار
+                      const SizedBox(height: 100),
                     ],
                   ),
                 ),
@@ -176,6 +178,8 @@ class _ProfileScreenState extends State<ProfileScreen>
             ),
           ),
         ),
+      );
+    }),
     );
   }
 
@@ -184,64 +188,38 @@ class _ProfileScreenState extends State<ProfileScreen>
   // ─────────────────────────────────────────────
   Widget _buildThemeTile(BuildContext context, AppLocalizations l10n) {
     final themeProvider = Provider.of<ThemeProvider>(context);
-    final textColor = Theme.of(context).colorScheme.onSurface;
 
-    return Material(
-      color: Colors.transparent,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: Colors.indigo.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                themeProvider.isDark
-                    ? Icons.dark_mode_rounded
-                    : Icons.light_mode_rounded,
-                color: Colors.indigo.shade300,
-                size: 19,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          Icon(Icons.nightlight_round, color: localAcc, size: 20),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              l10n.darkMode,
+              style: GoogleFonts.cairo(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
               ),
             ),
-
-            const SizedBox(width: 14),
-
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.viewMode,
-                    style: GoogleFonts.cairo(
-                      color: textColor,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Text(
-                    themeProvider.isDark
-                        ? l10n.darkModeEnabled
-                        : l10n.lightModeEnabled,
-                    style: GoogleFonts.cairo(
-                      color: textColor.withOpacity(0.4),
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
+          ),
+          Text(
+            themeProvider.isDark ? 'On' : 'Off',
+            style: GoogleFonts.cairo(
+              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
+              fontSize: 14,
             ),
-
-            Switch.adaptive(
-              value: themeProvider.isDark,
-              activeColor: AppTheme.accent,
-              onChanged: (_) => themeProvider.toggle(),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 8),
+          Switch.adaptive(
+            value: themeProvider.isDark,
+            activeColor: AppTheme.surface,
+            activeTrackColor: localAcc,
+            onChanged: (_) => themeProvider.toggle(),
+          ),
+        ],
       ),
     );
   }
@@ -253,205 +231,114 @@ class _ProfileScreenState extends State<ProfileScreen>
     switch (code) {
       case 'ar': return l10n.arabic;
       case 'en': return l10n.english;
-      case 'fr': return l10n.french;
-      case 'zh': return l10n.chinese;
       default:   return l10n.arabic;
     }
   }
 
-  // ── SliverAppBar مع صورة الغلاف ──────────────────────────────
+  // ── SliverAppBar مع الهوية البصرية المطورة ────────────────────────────
   Widget _buildSliverAppBar(BuildContext context, AppUser user) {
     return SliverAppBar(
-      expandedHeight: 260,
+      expandedHeight: 180,
       pinned: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: Colors.transparent,
       automaticallyImplyLeading: false,
       leading: Navigator.of(context).canPop()
-          ? GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Container(
-                margin: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(Icons.arrow_forward_ios_rounded,
-                    color: Theme.of(context).colorScheme.onSurface, size: 16),
-              ),
+          ? IconButton(
+              icon: Icon(Icons.arrow_back_ios_new_rounded, color: localAcc),
+              onPressed: () => Navigator.pop(context),
             )
           : null,
+      title: Text(AppLocalizations.of(context)!.profile,
+          style: GoogleFonts.cairo(
+              color: localAcc,
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.5)),
+      centerTitle: true,
       flexibleSpace: FlexibleSpaceBar(
         background: _buildProfileHeader(context, user),
       ),
-      title: Text(AppLocalizations.of(context)!.profile,
-          style: GoogleFonts.cairo(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontSize: 17,
-              fontWeight: FontWeight.w700)),
-      centerTitle: true,
     );
   }
 
-  // ── رأس البروفايل ─────────────────────────────────────────────
+  // ── رأس البروفايل المبسط النصي بالكامل ─────────────────────────────────
   Widget _buildProfileHeader(BuildContext context, AppUser user) {
-    final roleColor = user.isAdmin
-        ? AppTheme.adminColor
-        : user.isSupplier
-            ? AppTheme.supplierColor
-            : AppTheme.clientColor;
-
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppTheme.primary.withOpacity(0.8),
-            Theme.of(context).scaffoldBackgroundColor,
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
+        color: Theme.of(context).scaffoldBackgroundColor,
       ),
-      child: SafeArea(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const SizedBox(height: 40),
-
-            // ── الأفاتار ──────────────────────────────────────
-            Stack(
-              alignment: Alignment.bottomLeft,
-              children: [
-                Container(
-                  width: 100,
-                  height: 100,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppTheme.accent, width: 3),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.accent.withOpacity(0.3),
-                        blurRadius: 20,
-                        spreadRadius: 2,
-                      ),
-                    ],
-                  ),
-                  child: ClipOval(
-                    child: user.photoUrl != null
-                        ? Image.network(user.photoUrl!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                _bigAvatar(user.fullName))
-                        : _bigAvatar(user.fullName),
-                  ),
-                ),
-                // Badge الدور
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: roleColor,
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: [
-                      BoxShadow(
-                          color: roleColor.withOpacity(0.4), blurRadius: 8)
-                    ],
-                  ),
-                  child: Text(user.role.label,
-                      style: GoogleFonts.cairo(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700)),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 14),
-
-            // الاسم
-            Text(user.fullName,
-                style: GoogleFonts.cairo(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800)),
-
-            const SizedBox(height: 4),
-
-            // البريد
-            Text(user.email,
-                style: GoogleFonts.cairo(
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5), fontSize: 13)),
-
-            const SizedBox(height: 8),
-
-            // تاريخ الانضمام
-            _buildJoinedBadge(user.createdAt),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _bigAvatar(String name) {
-    return Container(
-      color: AppTheme.primary,
-      child: Center(
-        child: Text(
-          name.isNotEmpty ? name[0].toUpperCase() : '؟',
-          style: GoogleFonts.cairo(
-              color: Colors.white, fontSize: 38, fontWeight: FontWeight.w700),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildJoinedBadge(DateTime date) {
-    final l10n = AppLocalizations.of(context)!;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        l10n.memberSince(date.month.toString(), date.year.toString()),
-        style: GoogleFonts.cairo(
-            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6), fontSize: 11),
-      ),
-    );
-  }
-
-  // ── بطاقة المعلومات ───────────────────────────────────────────
-  Widget _buildInfoCard(AppUser user) {
-    final l10n = AppLocalizations.of(context)!;
-    return _darkCard(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          _infoRow(Icons.person_outline_rounded, l10n.fullName,
-              user.fullName, AppTheme.accent),
-          _divider(),
-          _infoRow(Icons.email_outlined, l10n.email,
-              user.email, Colors.blue),
-          _divider(),
-          _infoRow(Icons.phone_outlined, l10n.phoneNumber,
-              user.phoneNumber ?? '-', Colors.green),
-          _divider(),
-          _infoRow(Icons.badge_outlined, l10n.manageUsers, // Or "Role"
-              user.role.label, Colors.purple),
-          _divider(),
-          _infoRow(
-            user.emailVerified
-                ? Icons.verified_rounded
-                : Icons.warning_amber_rounded,
-            l10n.notifications, // Or Status
-            user.emailVerified ? 'OK' : '!',
-            user.emailVerified ? AppTheme.success : Colors.amber,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(user.fullName,
+                  style: GoogleFonts.cairo(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.5)),
+              const SizedBox(width: 8),
+              Icon(Icons.verified_rounded, color: localAcc, size: 24),
+            ],
           ),
-          if (user.isSupplier && user.supplierStatus != null) ...[
-            _divider(),
-            _infoRow(Icons.store_outlined, l10n.reports, // Or Status
-                user.supplierStatus!.label, AppTheme.supplierColor),
-          ],
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                decoration: BoxDecoration(
+                  color: localAcc.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.phone_rounded, color: localAcc, size: 16),
+                    const SizedBox(width: 8),
+                    Text(
+                      (user.phoneNumber != null && user.phoneNumber!.isNotEmpty) 
+                          ? user.phoneNumber! 
+                          : 'لا يوجد رقم',
+                      style: GoogleFonts.cairo(
+                          color: localAcc,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                decoration: BoxDecoration(
+                  color: localAcc.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.email_rounded, color: localAcc, size: 16),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        user.email,
+                        style: GoogleFonts.cairo(
+                            color: localAcc,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
         ],
       ),
     );
@@ -491,41 +378,46 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   Widget _divider() => Divider(
-      color: Theme.of(context).dividerColor, height: 1, thickness: 1);
+      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.1), height: 1, thickness: 1);
 
-  // ── Section ───────────────────────────────────────────────────
+  // ── Section المحدثة ───────────────────────────────────────────────────
   Widget _buildSection({
     required String title,
-    required String icon,
+    required IconData iconData,
     required List<Widget> tiles,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-          child: Row(
-            children: [
-              Text(icon, style: const TextStyle(fontSize: 14)),
-              const SizedBox(width: 8),
-              Text(title,
-                  style: GoogleFonts.cairo(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
-                    letterSpacing: 0.5,
-                  )),
-            ],
+          padding: const EdgeInsets.only(left: 28, right: 28, bottom: 8),
+          child: Text(
+            title.toUpperCase(),
+            style: GoogleFonts.cairo(
+              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
-        _darkCard(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            children: List.generate(tiles.length * 2 - 1, (i) {
-              if (i.isOdd) return _divider();
-              return tiles[i ~/ 2];
-            }),
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 20),
+          decoration: BoxDecoration(
+            color: Theme.of(context).cardColor,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                 color: Colors.black.withOpacity(isDark ? 0.3 : 0.03),
+                 blurRadius: 15,
+                 offset: const Offset(0, 4),
+              )
+            ]
           ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: tiles
+          )
         ),
       ],
     );
@@ -538,92 +430,55 @@ class _ProfileScreenState extends State<ProfileScreen>
     required String title,
     required String subtitle,
     VoidCallback? onTap,
+    Widget? trailing,
   }) {
-    return Material(
-      color: Colors.transparent,
+    return InkWell(
+       onTap: onTap,
+       child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+             children: [
+                Icon(icon, color: iconColor == AppTheme.accent ? localAcc : iconColor, size: 20),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(title, style: GoogleFonts.cairo(color: Theme.of(context).colorScheme.onSurface, fontSize: 15, fontWeight: FontWeight.w600))
+                ),
+                if (trailing != null) trailing
+                else if (subtitle.isNotEmpty) ...[
+                  Text(subtitle, style: GoogleFonts.cairo(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5))),
+                  const SizedBox(width: 8),
+                  Icon(Icons.arrow_forward_ios_rounded, color: localAcc, size: 14),
+                ] else
+                  Icon(Icons.arrow_forward_ios_rounded, color: localAcc, size: 14),
+             ]
+          )
+       )
+    );
+  }
+
+  // ── Action Button inside Card ─────────────────────────────────
+  Widget _buildActionBtn({
+    required String title,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      margin: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        border: Border.all(color: localAcc.withOpacity(0.6), width: 1.5),
+        borderRadius: BorderRadius.circular(10),
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        splashColor: Colors.white.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(10),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
-          child: Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: iconColor.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: iconColor, size: 19),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        style: GoogleFonts.cairo(
-                            color: Theme.of(context).colorScheme.onSurface,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600)),
-                    Text(subtitle,
-                        style: GoogleFonts.cairo(
-                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
-                            fontSize: 11)),
-                  ],
-                ),
-              ),
-              if (onTap != null)
-                Icon(Icons.arrow_back_ios_rounded,
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2), size: 14),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ── Dark Card ─────────────────────────────────────────────────
-  Widget _darkCard({required Widget child, EdgeInsets? margin}) {
-    return Container(
-      margin: margin,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Theme.of(context).dividerColor),
-      ),
-      child: child,
-    );
-  }
-
-  // ── زر تسجيل الخروج ───────────────────────────────────────────
-  Widget _buildLogoutButton(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: GestureDetector(
-        onTap: () => _confirmLogout(context),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          decoration: BoxDecoration(
-            color: AppTheme.error.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.error.withOpacity(0.4)),
-          ),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.logout_rounded,
-                  color: AppTheme.error, size: 20),
+              Icon(icon, color: localAcc, size: 22),
               const SizedBox(width: 10),
-              Text(AppLocalizations.of(context)!.logout,
-                  style: GoogleFonts.cairo(
-                      color: AppTheme.error,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700)),
+              Text(title, style: GoogleFonts.cairo(color: localAcc, fontSize: 16, fontWeight: FontWeight.w700)),
             ],
           ),
         ),
@@ -638,15 +493,15 @@ class _ProfileScreenState extends State<ProfileScreen>
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        title: Text('التحويل إلى حساب مورد', style: GoogleFonts.cairo(fontWeight: FontWeight.bold)),
+        title: Text(AppLocalizations.of(context)!.becomeSupplier, style: GoogleFonts.cairo(fontWeight: FontWeight.bold)),
         content: Text(
-          'هل أنت متأكد من رغبتك في التقديم كمورد؟\nسيتم إرسال طلبك للمراجعة وسيتوقف حسابك مؤقتاً حتى موافقة الإدارة.',
+          AppLocalizations.of(context)!.becomeSupplierConfirm,
           style: GoogleFonts.cairo(),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('إلغاء', style: GoogleFonts.cairo(color: Colors.grey)),
+            child: Text(AppLocalizations.of(context)!.cancel, style: GoogleFonts.cairo(color: Colors.grey)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppTheme.supplierColor),
@@ -654,11 +509,11 @@ class _ProfileScreenState extends State<ProfileScreen>
               Navigator.pop(ctx);
               final ok = await Provider.of<AuthProvider>(context, listen: false).requestSupplierRole();
               if (context.mounted) {
-                _snack(context, ok ? 'تم إرسال طلبك بنجاح ✅' : 'فشل إرسال الطلب ❌', 
+                _snack(context, ok ? AppLocalizations.of(context)!.requestSentSuccess : AppLocalizations.of(context)!.requestSentFailed, 
                   ok ? AppTheme.success : AppTheme.error);
               }
             },
-            child: Text('تأكيد الطلب', style: GoogleFonts.cairo(color: Colors.white)),
+            child: Text(AppLocalizations.of(context)!.confirmRequest, style: GoogleFonts.cairo(color: Colors.white)),
           ),
         ],
       ),
@@ -671,15 +526,15 @@ class _ProfileScreenState extends State<ProfileScreen>
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        title: Text('تحويل إلى حساب عميل', style: GoogleFonts.cairo(fontWeight: FontWeight.bold)),
+        title: Text(AppLocalizations.of(context)!.switchToClient, style: GoogleFonts.cairo(fontWeight: FontWeight.bold)),
         content: Text(
-          'سوف يتم تحويل حسابك إلى عميل عادي فوراً. ستتمكن من العودة كمورد لاحقاً ولكن قد يتطلب الأمر موافقة جديدة.',
+          AppLocalizations.of(context)!.switchToClientConfirm,
           style: GoogleFonts.cairo(),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('إلغاء', style: GoogleFonts.cairo(color: Colors.grey)),
+            child: Text(AppLocalizations.of(context)!.cancel, style: GoogleFonts.cairo(color: Colors.grey)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppTheme.clientColor),
@@ -687,11 +542,11 @@ class _ProfileScreenState extends State<ProfileScreen>
               Navigator.pop(ctx);
               final ok = await Provider.of<AuthProvider>(context, listen: false).switchToClientRole();
               if (context.mounted) {
-                _snack(context, ok ? 'تم التحويل بنجاح ✅' : 'فشل التحويل ❌', 
+                _snack(context, ok ? AppLocalizations.of(context)!.switchSuccess : AppLocalizations.of(context)!.switchFailed, 
                   ok ? AppTheme.success : AppTheme.error);
               }
             },
-            child: Text('تحويل الآن', style: GoogleFonts.cairo(color: Colors.white)),
+            child: Text(AppLocalizations.of(context)!.switchNow, style: GoogleFonts.cairo(color: Colors.white)),
           ),
         ],
       ),
@@ -718,8 +573,6 @@ class _ProfileScreenState extends State<ProfileScreen>
           children: [
             _languageTile(context, l10n.arabic, const Locale('ar'), localeProvider),
             _languageTile(context, l10n.english, const Locale('en'), localeProvider),
-            _languageTile(context, l10n.french, const Locale('fr'), localeProvider),
-            _languageTile(context, l10n.chinese, const Locale('zh'), localeProvider),
           ],
         ),
       ),
@@ -732,9 +585,9 @@ class _ProfileScreenState extends State<ProfileScreen>
     return ListTile(
       title: Text(label,
           style: GoogleFonts.cairo(
-              color: isSelected ? AppTheme.accent : Theme.of(context).colorScheme.onSurface.withOpacity(0.7))),
+              color: isSelected ? localAcc : Theme.of(context).colorScheme.onSurface.withOpacity(0.7))),
       trailing: isSelected
-          ? const Icon(Icons.check_circle_rounded, color: AppTheme.accent)
+          ? Icon(Icons.check_circle_rounded, color: localAcc)
           : null,
       onTap: () {
         provider.setLocale(locale);
@@ -815,7 +668,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         Expanded(
                           child: _solidBtn(
                             saving ? l10n.saving : l10n.save,
-                            AppTheme.accent,
+                            localAcc,
                             saving
                                 ? null
                                 : () async {
@@ -877,8 +730,8 @@ class _ProfileScreenState extends State<ProfileScreen>
               borderRadius: BorderRadius.circular(8)),
           title: Row(
             children: [
-              const Icon(Icons.lock_outline_rounded,
-                  color: AppTheme.accent, size: 22),
+              Icon(Icons.lock_outline_rounded,
+                  color: localAcc, size: 22),
               const SizedBox(width: 10),
               Text(l10n.newPassword,
                   style: GoogleFonts.cairo(
@@ -965,7 +818,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         );
                       },
                 style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.accent,
+                    backgroundColor: localAcc,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10))),
                 child: saving
@@ -1340,7 +1193,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             ElevatedButton(
               onPressed: () => Navigator.pop(context),
               style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.accent,
+                  backgroundColor: localAcc,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10))),
               child: Text(l10n.ok,
@@ -1383,14 +1236,14 @@ class _ProfileScreenState extends State<ProfileScreen>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: AppTheme.accent.withOpacity(0.15),
+                        color: localAcc.withOpacity(0.15),
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(
-                            color: AppTheme.accent.withOpacity(0.3)),
+                            color: localAcc.withOpacity(0.3)),
                       ),
                       child: Text(s.$1,
                           style: GoogleFonts.cairo(
-                              color: AppTheme.accent,
+                              color: localAcc,
                               fontSize: 10,
                               fontWeight: FontWeight.w700)),
                     ),
@@ -1442,7 +1295,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         labelText: label,
         labelStyle:
             GoogleFonts.cairo(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4), fontSize: 13),
-        prefixIcon: Icon(icon, color: AppTheme.accent, size: 18),
+        prefixIcon: Icon(icon, color: localAcc, size: 18),
         filled: true,
         fillColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.06),
         border: OutlineInputBorder(
@@ -1455,7 +1308,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide:
-                const BorderSide(color: AppTheme.accent, width: 1.5)),
+                BorderSide(color: localAcc, width: 1.5)),
         errorBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: AppTheme.error)),
@@ -1495,7 +1348,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
             borderSide:
-                const BorderSide(color: AppTheme.accent, width: 1.5)),
+                BorderSide(color: localAcc, width: 1.5)),
         errorStyle: GoogleFonts.cairo(color: AppTheme.error, fontSize: 10),
       ),
     );
@@ -1533,6 +1386,291 @@ class _ProfileScreenState extends State<ProfileScreen>
               style: GoogleFonts.cairo(
                   color: color, fontWeight: FontWeight.w600)),
         ),
+      ),
+    );
+  }
+
+  // ── Notification Toggle Tile ─────────────────────────────────
+  Widget _buildNotificationTile(BuildContext context, AppLocalizations l10n) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          Icon(Icons.notifications_active_outlined, color: localAcc, size: 20),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(l10n.accountNotifications,
+                style: GoogleFonts.cairo(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600)),
+          ),
+          Text(
+            _notificationsEnabled ? l10n.enabled : l10n.disabled,
+            style: GoogleFonts.cairo(
+              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Switch.adaptive(
+            value: _notificationsEnabled,
+            activeColor: AppTheme.surface,
+            activeTrackColor: localAcc,
+            onChanged: (val) => setState(() => _notificationsEnabled = val),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── الدعم والمساعدة ─────────────────────────────────────────
+  void _showSupportDialog(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final complaintCtrl = TextEditingController();
+    bool sending = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setSt) {
+          return Padding(
+            padding: EdgeInsets.only(
+                bottom: MediaQuery.of(ctx).viewInsets.bottom),
+            child: Container(
+              decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40, height: 4,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).dividerColor,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(l10n.supportAndHelp,
+                      style: GoogleFonts.cairo(
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 20),
+
+                  // ── معلومات التواصل ──
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: localAcc.withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: localAcc.withOpacity(0.2)),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(children: [
+                          Icon(Icons.phone_rounded, color: localAcc, size: 18),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: SelectableText(
+                              '+967 781 529 821',
+                              style: GoogleFonts.cairo(
+                                  color: Theme.of(context).colorScheme.onSurface,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ]),
+                        const SizedBox(height: 12),
+                        Row(children: [
+                          Icon(Icons.email_rounded, color: localAcc, size: 18),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: SelectableText(
+                              'muthannaalmaarashi@gmail.com',
+                              style: GoogleFonts.cairo(
+                                  color: Theme.of(context).colorScheme.onSurface,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ]),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // ── مربع الشكاوى ──
+                  Text(l10n.complaintsSection,
+                      style: GoogleFonts.cairo(
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: complaintCtrl,
+                    maxLines: 4,
+                    style: GoogleFonts.cairo(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: l10n.writeYourComplaint,
+                      hintStyle: GoogleFonts.cairo(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withOpacity(0.3),
+                          fontSize: 13),
+                      filled: true,
+                      fillColor: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withOpacity(0.06),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none),
+                      enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withOpacity(0.1))),
+                      focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              BorderSide(color: localAcc, width: 1.5)),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: sending
+                          ? null
+                          : () async {
+                              final text = complaintCtrl.text.trim();
+                              if (text.isEmpty) return;
+                              setSt(() => sending = true);
+                              try {
+                                final user = Provider.of<AuthProvider>(
+                                    context,
+                                    listen: false)
+                                    .user;
+                                await FirebaseFirestore.instance
+                                    .collection('complaints')
+                                    .add({
+                                  'userId': user?.uid ?? '',
+                                  'userName': user?.fullName ?? '',
+                                  'userEmail': user?.email ?? '',
+                                  'message': text,
+                                  'createdAt': FieldValue.serverTimestamp(),
+                                  'status': 'new',
+                                });
+                                setSt(() => sending = false);
+                                complaintCtrl.clear();
+                                if (ctx.mounted) Navigator.pop(ctx);
+                                if (context.mounted) {
+                                  _snack(context, l10n.complaintSent,
+                                      AppTheme.success);
+                                }
+                              } catch (e) {
+                                setSt(() => sending = false);
+                                if (context.mounted) {
+                                  _snack(context, e.toString(),
+                                      AppTheme.error);
+                                }
+                              }
+                            },
+                      icon: sending
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                  color: Colors.white, strokeWidth: 2))
+                          : const Icon(Icons.send_rounded,
+                              color: Colors.white, size: 18),
+                      label: Text(l10n.send,
+                          style: GoogleFonts.cairo(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: localAcc,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // ── سياسة الخصوصية ─────────────────────────────────────────
+  void _showPrivacyPolicyDialog(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: Theme.of(context).cardColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Icon(Icons.privacy_tip_outlined, color: localAcc, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(l10n.privacyPolicy,
+                  style: GoogleFonts.cairo(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700)),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: 400,
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Text(
+              l10n.privacyPolicyContent,
+              style: GoogleFonts.cairo(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withOpacity(0.7),
+                  fontSize: 12,
+                  height: 1.8),
+            ),
+          ),
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: localAcc,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10))),
+            child: Text(l10n.ok,
+                style: GoogleFonts.cairo(
+                    color: Colors.white, fontWeight: FontWeight.w700)),
+          ),
+        ],
       ),
     );
   }

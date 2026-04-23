@@ -14,6 +14,9 @@ class AuthService {
   Stream<AppUser?> get authStateChanges =>
       _auth.authStateChanges().asyncMap(_toAppUser);
 
+  // ── Current Firebase User (مضافة) ──────
+  User? get currentFirebaseUser => _auth.currentUser;
+
   // ── Sign Up ─────────────────────────
   Future<AppUser> signUp({
     required String fullName,
@@ -72,6 +75,7 @@ class AuthService {
     final user = await _toAppUser(firebaseUser);
     if (user == null) throw Exception('لم يتم العثور على المستخدم');
 
+    // ── فحص حالة المورد أولاً (قبل فحص isActive) ─────────────────────
     if (user.isSupplier) {
       switch (user.supplierStatus) {
         case SupplierStatus.pending:
@@ -91,7 +95,18 @@ class AuthService {
       }
     }
 
-    return user;
+    // ── فحص الحسابات المعطّلة (للكل ما عدا الأدمن) ─────────────────────
+    if (!user.isAdmin && !user.isActive) {
+      await _auth.signOut();
+      throw AccountDeactivatedException();
+    }
+
+    // ── Update lastActiveAt ─────────────────────
+    await _db.collection(_col).doc(user.uid).update({
+      'lastActiveAt': FieldValue.serverTimestamp(),
+    });
+
+    return user.copyWith(lastActiveAt: DateTime.now());
   }
 
   // ── Google Sign In ─────────────────
@@ -131,7 +146,11 @@ class AuthService {
       return newUser;
     }
 
-    return AppUser.fromFirestore(doc);
+    await _db.collection(_col).doc(doc.id).update({
+      'lastActiveAt': FieldValue.serverTimestamp(),
+    });
+
+    return AppUser.fromFirestore(doc).copyWith(lastActiveAt: DateTime.now());
   }
 
   // ── Streams ─────────────────────────
@@ -163,12 +182,19 @@ class AuthService {
     });
   }
 
+  // ── Toggle Client Active Status (Admin) ──────────────────────
+  Future<void> updateUserActiveStatus(String uid, bool isActive) async {
+    await _db.collection(_col).doc(uid).update({
+      'isActive': isActive,
+    });
+  }
+
   // ── Role Management ─────────────────
   Future<void> requestSupplierRole(String uid) async {
     await _db.collection(_col).doc(uid).update({
       'role': UserRole.supplier.name,
       'supplierStatus': SupplierStatus.pending.name,
-      'isActive': false, 
+      'isActive': false,
     });
   }
 
@@ -235,7 +261,6 @@ class AuthService {
     return AppUser.fromFirestore(doc);
   }
 
-  // ✅ تم إصلاحها
   Future<AppUser?> getCurrentUser() async {
     final user = _auth.currentUser;
     if (user == null) return null;
@@ -250,6 +275,7 @@ class AuthService {
       return 'يجب تأكيد البريد الإلكتروني أولاً';
     }
 
+    if (e is AccountDeactivatedException) return e.message;
     if (e is SupplierPendingException) return e.message;
     if (e is SupplierRejectedException) return e.message;
     if (e is SupplierSuspendedException) return e.message;
@@ -290,8 +316,14 @@ class AuthService {
 // Exceptions
 class EmailNotVerifiedException implements Exception {}
 
+class AccountDeactivatedException implements Exception {
+  final String message =
+      'تم تعطيل حسابك من قِبَل الإدارة. يرجى التواصل مع المدير.';
+}
+
 class SupplierPendingException implements Exception {
-  final String message = 'طلبك قيد المراجعة';
+  final String message =
+      'لم تتم الموافقة على حسابك بعد من قِبَل الإدارة. يرجى الانتظار.';
 }
 
 class SupplierRejectedException implements Exception {

@@ -109,20 +109,21 @@ class _SupplierPriceEditorScreenState
   @override
   Widget build(BuildContext context) {
     final isEdit = widget.existingProduct != null;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryColor = theme.textTheme.bodyLarge?.color ?? Colors.black;
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+    return Scaffold(
+        backgroundColor: theme.scaffoldBackgroundColor,
         appBar: AppBar(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          backgroundColor: theme.appBarTheme.backgroundColor ?? theme.scaffoldBackgroundColor,
           elevation: 0,
           title: Text(
             isEdit ? 'تعديل السعر' : 'إضافة سعر جديد',
             style: GoogleFonts.cairo(
-                color: Colors.white, fontWeight: FontWeight.w700),
+                color: primaryColor, fontWeight: FontWeight.w700),
           ),
-          iconTheme: const IconThemeData(color: Colors.white),
+          iconTheme: IconThemeData(color: primaryColor),
         ),
         body: Form(
           key: _formKey,
@@ -132,12 +133,12 @@ class _SupplierPriceEditorScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // ── اختيار نوع المادة ───────────────────────
-                _buildSectionLabel('نوع المادة'),
-                _buildMaterialPicker(),
+                _buildSectionLabel('نوع المادة', primaryColor),
+                _buildMaterialPicker(isDark),
                 const SizedBox(height: 20),
 
                 // ── السعر ───────────────────────────────────
-                _buildSectionLabel('السعر لكل وحدة قياس'),
+                _buildSectionLabel('السعر لكل وحدة قياس', primaryColor),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -148,6 +149,8 @@ class _SupplierPriceEditorScreenState
                         controller: _priceController,
                         hint: 'مثال: 35.00',
                         isNumber: true,
+                        primaryColor: primaryColor,
+                        isDark: isDark,
                         validator: (v) {
                           if (v == null || v.trim().isEmpty) return 'مطلوب';
                           if (double.tryParse(v.trim()) == null) return 'رقم غير صحيح';
@@ -160,7 +163,7 @@ class _SupplierPriceEditorScreenState
                     // اختيار العملة
                     Expanded(
                       flex: 1,
-                      child: _buildCurrencyDropdown(),
+                      child: _buildCurrencyDropdown(primaryColor, isDark),
                     ),
                   ],
                 ),
@@ -176,39 +179,47 @@ class _SupplierPriceEditorScreenState
                 const SizedBox(height: 20),
 
                 // ── خيارات إضافية (switch) ─────────────────
-                _buildSectionLabel('خيارات إضافية'),
+                _buildSectionLabel('خيارات إضافية', primaryColor),
                 _buildToggleTile(
                   label: 'السعر شامل ضريبة القيمة المضافة (15%)',
                   icon: Icons.receipt_long_outlined,
                   value: _includesVAT,
                   onChanged: (v) => setState(() => _includesVAT = v),
+                  primaryColor: primaryColor,
+                  isDark: isDark,
                 ),
                 _buildToggleTile(
                   label: 'يشمل التوصيل',
                   icon: Icons.local_shipping_outlined,
                   value: _includesDelivery,
                   onChanged: (v) => setState(() => _includesDelivery = v),
+                  primaryColor: primaryColor,
+                  isDark: isDark,
                 ),
 
                 // ── نطاق التوصيل المجاني (يظهر فقط إذا شمل التوصيل) ──
                 if (_includesDelivery) ...[
                   const SizedBox(height: 12),
-                  _buildSectionLabel('نطاق التوصيل المجاني (كيلومتر)'),
+                  _buildSectionLabel('نطاق التوصيل المجاني (كيلومتر)', primaryColor),
                   _buildTextField(
                     controller: _deliveryKmController,
                     hint: 'مثال: 30',
                     isNumber: true,
+                    primaryColor: primaryColor,
+                    isDark: isDark,
                   ),
                 ],
 
                 const SizedBox(height: 20),
 
                 // ── ملاحظات اختيارية ────────────────────────
-                _buildSectionLabel('ملاحظات (اختياري)'),
+                _buildSectionLabel('ملاحظات (اختياري)', primaryColor),
                 _buildTextField(
                   controller: _notesController,
                   hint: 'مثال: متوفر يومياً من 8 صباحاً حتى 6 مساءً',
                   maxLines: 3,
+                  primaryColor: primaryColor,
+                  isDark: isDark,
                 ),
 
                 const SizedBox(height: 32),
@@ -252,18 +263,17 @@ class _SupplierPriceEditorScreenState
             ),
           ),
         ),
-      ),
     );
   }
 
   // ── عنوان قسم ────────────────────────────────────────────
-  Widget _buildSectionLabel(String text) {
+  Widget _buildSectionLabel(String text, Color primaryColor) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Text(
         text,
         style: GoogleFonts.cairo(
-          color: Colors.white.withOpacity(0.7),
+          color: primaryColor.withOpacity(0.7),
           fontSize: 13,
           fontWeight: FontWeight.w600,
         ),
@@ -275,6 +285,8 @@ class _SupplierPriceEditorScreenState
   Widget _buildTextField({
     required TextEditingController controller,
     required String hint,
+    required Color primaryColor,
+    required bool isDark,
     bool isNumber = false,
     int maxLines = 1,
     String? Function(String?)? validator,
@@ -288,23 +300,23 @@ class _SupplierPriceEditorScreenState
           ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))]
           : null,
       maxLines: maxLines,
-      style: GoogleFonts.cairo(color: Colors.white, fontSize: 15),
+      style: GoogleFonts.cairo(color: primaryColor, fontSize: 15),
       textDirection: isNumber ? TextDirection.ltr : TextDirection.rtl,
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: GoogleFonts.cairo(
-            color: Colors.white.withOpacity(0.2), fontSize: 13),
+            color: primaryColor.withOpacity(isDark ? 0.4 : 0.6), fontSize: 13),
         filled: true,
-        fillColor: Colors.white.withOpacity(0.06),
+        fillColor: isDark ? Colors.white.withOpacity(0.06) : AppTheme.surfaceLight,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: isDark ? Colors.transparent : AppTheme.borderLight),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
+          borderSide: BorderSide(color: isDark ? Colors.white.withOpacity(0.1) : AppTheme.borderLight),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -325,7 +337,7 @@ class _SupplierPriceEditorScreenState
   }
 
   // ── اختيار نوع المادة (بطاقات أفقية) ────────────────────
-  Widget _buildMaterialPicker() {
+  Widget _buildMaterialPicker(bool isDark) {
     return SizedBox(
       height: 80,
       child: ListView.separated(
@@ -335,6 +347,7 @@ class _SupplierPriceEditorScreenState
         itemBuilder: (_, i) {
           final type = SupplierMaterialType.values[i];
           final isSelected = _selectedMaterial == type;
+          final Color unselectedColor = isDark ? Colors.white.withOpacity(0.4) : AppTheme.textSecondary;
           return GestureDetector(
             onTap: () => setState(() => _selectedMaterial = type),
             child: AnimatedContainer(
@@ -343,10 +356,10 @@ class _SupplierPriceEditorScreenState
               decoration: BoxDecoration(
                 color: isSelected
                     ? type.color.withOpacity(0.2)
-                    : Colors.white.withOpacity(0.05),
+                    : (isDark ? Colors.white.withOpacity(0.05) : AppTheme.surfaceLight),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: isSelected ? type.color : Colors.white.withOpacity(0.1),
+                  color: isSelected ? type.color : (isDark ? Colors.white.withOpacity(0.1) : AppTheme.borderLight),
                   width: isSelected ? 1.5 : 1,
                 ),
               ),
@@ -354,12 +367,12 @@ class _SupplierPriceEditorScreenState
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(type.icon,
-                      color: isSelected ? type.color : Colors.white.withOpacity(0.4),
+                      color: isSelected ? type.color : unselectedColor,
                       size: 24),
                   const SizedBox(height: 4),
                   Text(type.label,
                       style: GoogleFonts.cairo(
-                        color: isSelected ? type.color : Colors.white.withOpacity(0.5),
+                        color: isSelected ? type.color : unselectedColor,
                         fontSize: 9,
                         fontWeight: FontWeight.w600,
                       ),
@@ -375,25 +388,25 @@ class _SupplierPriceEditorScreenState
   }
 
   // ── قائمة منسدلة لاختيار العملة ──────────────────────────
-  Widget _buildCurrencyDropdown() {
+  Widget _buildCurrencyDropdown(Color primaryColor, bool isDark) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.06),
+        color: isDark ? Colors.white.withOpacity(0.06) : AppTheme.surfaceLight,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(color: isDark ? Colors.white.withOpacity(0.1) : AppTheme.borderLight),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<AppCurrency>(
           value: _selectedCurrency,
-          dropdownColor: const Color(0xFF1A2535),
-          style: GoogleFonts.cairo(color: Colors.white, fontSize: 13),
+          dropdownColor: isDark ? const Color(0xFF1A2535) : AppTheme.surfaceLight,
+          style: GoogleFonts.cairo(color: primaryColor, fontSize: 13),
           icon: const Icon(Icons.arrow_drop_down, color: AppTheme.accent),
           items: AppCurrency.values.map((c) {
             return DropdownMenuItem(
               value: c,
               child: Text('${c.flag} ${c.code}',
-                  style: GoogleFonts.cairo(color: Colors.white)),
+                  style: GoogleFonts.cairo(color: primaryColor)),
             );
           }).toList(),
           onChanged: (v) => setState(() => _selectedCurrency = v!),
@@ -407,21 +420,23 @@ class _SupplierPriceEditorScreenState
       {required String label,
       required IconData icon,
       required bool value,
+      required Color primaryColor,
+      required bool isDark,
       required ValueChanged<bool> onChanged}) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.04),
+        color: isDark ? Colors.white.withOpacity(0.04) : AppTheme.surfaceLight,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
+        border: Border.all(color: isDark ? Colors.white.withOpacity(0.08) : AppTheme.borderLight),
       ),
       child: SwitchListTile(
         contentPadding: EdgeInsets.zero,
         secondary: Icon(icon, color: AppTheme.accent, size: 20),
         title: Text(label,
             style: GoogleFonts.cairo(
-                color: Colors.white.withOpacity(0.8), fontSize: 13)),
+                color: primaryColor.withOpacity(0.8), fontSize: 13)),
         value: value,
         activeColor: AppTheme.accent,
         onChanged: onChanged,
@@ -429,4 +444,3 @@ class _SupplierPriceEditorScreenState
     );
   }
 }
-

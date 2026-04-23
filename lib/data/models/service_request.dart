@@ -99,6 +99,7 @@ class ServiceRequest {
   final RequestStatus status;   // حالة الطلب
   final RequestLocation location; // الموقع الجغرافي
   final String? notes;          // ملاحظات إضافية (اختياري)
+  final String? rejectionReason; // سبب الرفض (اختياري، يملأه المورد)
 
   // كميات مرتبطة بحساب الخرسانة (اختياري)
   final double? concreteVolume;   // م³
@@ -119,6 +120,7 @@ class ServiceRequest {
     required this.status,
     required this.location,
     this.notes,
+    this.rejectionReason,
     this.concreteVolume,
     this.cementBags,
     this.steelTons,
@@ -130,6 +132,7 @@ class ServiceRequest {
   ServiceRequest copyWith({
     String? id,
     RequestStatus? status,
+    String? rejectionReason,
     DateTime? updatedAt,
   }) =>
       ServiceRequest(
@@ -143,6 +146,7 @@ class ServiceRequest {
         status: status ?? this.status,
         location: location,
         notes: notes,
+        rejectionReason: rejectionReason ?? this.rejectionReason,
         concreteVolume: concreteVolume,
         cementBags: cementBags,
         steelTons: steelTons,
@@ -161,6 +165,7 @@ class ServiceRequest {
     'status':      status.name,
     'location':    location.toMap(),
     'notes':       notes,
+    'rejectionReason': rejectionReason,
     'concreteVolume': concreteVolume,
     'cementBags':     cementBags,
     'steelTons':      steelTons,
@@ -190,6 +195,7 @@ class ServiceRequest {
       location: RequestLocation.fromMap(
           d['location'] as Map<String, dynamic>),
       notes: d['notes'],
+      rejectionReason: d['rejectionReason'],
       concreteVolume: (d['concreteVolume'] as num?)?.toDouble(),
       cementBags:     (d['cementBags'] as num?)?.toDouble(),
       steelTons:      (d['steelTons'] as num?)?.toDouble(),

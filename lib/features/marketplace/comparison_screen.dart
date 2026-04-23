@@ -10,6 +10,7 @@ import '../../core/utils/app_theme.dart';
 import '../../data/models/currency.dart';
 import '../../data/models/price_quote.dart';
 import '../../data/models/supplier_product.dart';
+import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 
 class ComparisonScreen extends StatelessWidget {
   // قائمة الموردين المختارين للمقارنة (2-3 موردين)
@@ -25,9 +26,7 @@ class ComparisonScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
+    return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Column(
@@ -43,19 +42,19 @@ class ComparisonScreen extends StatelessWidget {
                       const SizedBox(height: 24),
 
                       // ── جدول المقارنة ───────────────────
-                      _buildSectionTitle('مقارنة تفصيلية للأسعار', context),
+                      _buildSectionTitle(AppLocalizations.of(context)!.cmpDetailedComparison, context),
                       const SizedBox(height: 12),
                       _buildComparisonTable(context),
                       const SizedBox(height: 24),
 
                       // ── مقارنة التقييمات ─────────────────
-                      _buildSectionTitle('مقارنة التقييمات', context),
+                      _buildSectionTitle(AppLocalizations.of(context)!.cmpRatingComparison, context),
                       const SizedBox(height: 12),
                       _buildRatingComparison(context),
                       const SizedBox(height: 24),
 
                       // ── مقارنة شروط التوصيل ──────────────
-                      _buildSectionTitle('شروط التوصيل', context),
+                      _buildSectionTitle(AppLocalizations.of(context)!.cmpDeliveryTerms, context),
                       const SizedBox(height: 12),
                       _buildDeliveryComparison(context),
                     ],
@@ -65,7 +64,6 @@ class ComparisonScreen extends StatelessWidget {
             ],
           ),
         ),
-      ),
     );
   }
 
@@ -91,12 +89,12 @@ class ComparisonScreen extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('مقارنة الموردين',
+              Text(AppLocalizations.of(context)!.cmpTitle,
                   style: GoogleFonts.cairo(
                       color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 18,
                       fontWeight: FontWeight.w700)),
-              Text('${quotes.length} موردين مختارين',
+              Text(AppLocalizations.of(context)!.cmpSuppliersSelected(quotes.length.toString()),
                   style: GoogleFonts.cairo(
                       color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4), fontSize: 12)),
             ],
@@ -143,7 +141,7 @@ class ComparisonScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('العرض الأفضل سعراً',
+                Text(AppLocalizations.of(context)!.cmpBestPrice,
                     style: GoogleFonts.cairo(
                         color: Theme.of(context).brightness == Brightness.dark
                             ? Colors.green.shade300
@@ -351,7 +349,7 @@ class ComparisonScreen extends StatelessWidget {
         children: [
           Expanded(
             flex: 2,
-            child: Text('الإجمالي',
+            child: Text(AppLocalizations.of(context)!.cmpTotal,
                 style: GoogleFonts.cairo(
                     color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 13,
@@ -420,14 +418,14 @@ class ComparisonScreen extends StatelessWidget {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              '(${rating.totalReviews} تقييم)',
+                              '(${rating.totalReviews} ${AppLocalizations.of(context)!.mktReview})',
                               style: GoogleFonts.cairo(
                                   color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
                                   fontSize: 10),
                             ),
                           ],
                         )
-                      : Text('لا توجد تقييمات',
+                      : Text(AppLocalizations.of(context)!.cmpNoRatings,
                           style: GoogleFonts.cairo(
                               color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
                               fontSize: 11)),
@@ -475,8 +473,8 @@ class ComparisonScreen extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   q.includesDelivery
-                      ? 'توصيل مجاني حتى ${q.freeDeliveryKm.toInt()} كم'
-                      : 'بدون توصيل',
+                      ? AppLocalizations.of(context)!.cmpFreeDelivery(q.freeDeliveryKm.toInt().toString())
+                      : AppLocalizations.of(context)!.cmpNoDelivery,
                   style: GoogleFonts.cairo(
                       color: q.includesDelivery
                           ? AppTheme.success

@@ -254,9 +254,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final quote = widget.quote;
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
+    return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Column(
@@ -379,7 +377,6 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
             ],
           ),
         ),
-      ),
     );
   }
 

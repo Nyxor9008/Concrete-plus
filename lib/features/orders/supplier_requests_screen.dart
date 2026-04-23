@@ -45,41 +45,45 @@ class _SupplierRequestsScreenState extends State<SupplierRequestsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryColor = theme.textTheme.bodyLarge?.color ?? Colors.black;
+    final canPop = Navigator.canPop(context);
     
     return DefaultTabController(
       length: 3,
       child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        backgroundColor: theme.scaffoldBackgroundColor,
         appBar: AppBar(
-          backgroundColor: Colors.transparent,
+          backgroundColor: theme.appBarTheme.backgroundColor ?? theme.scaffoldBackgroundColor,
           elevation: 0,
-          leadingWidth: 70,
-          leading: Padding(
+          leadingWidth: canPop ? 70 : 16,
+          leading: canPop ? Padding(
             padding: const EdgeInsets.only(right: 16, top: 8, bottom: 8),
             child: GestureDetector(
               onTap: () => Navigator.pop(context),
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.08),
+                  color: isDark ? Colors.white.withOpacity(0.08) : AppTheme.borderLight,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.arrow_forward_ios_rounded,
-                    color: Colors.white, size: 18),
+                child: Icon(Icons.arrow_forward_ios_rounded,
+                    color: primaryColor, size: 18),
               ),
             ),
-          ),
+          ) : const SizedBox.shrink(),
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(l10n.incomingRequests,
                   style: GoogleFonts.cairo(
-                    color: Colors.white,
+                    color: primaryColor,
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                   )),
               Text(l10n.dashboard, // OR a better subtext if available
                   style: GoogleFonts.cairo(
-                    color: Colors.white.withOpacity(0.4),
+                    color: primaryColor.withOpacity(0.4),
                     fontSize: 11,
                   )),
             ],
@@ -88,6 +92,8 @@ class _SupplierRequestsScreenState extends State<SupplierRequestsScreen> {
             indicatorColor: AppTheme.accent,
             labelStyle: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 13),
             unselectedLabelStyle: GoogleFonts.cairo(fontSize: 12),
+            labelColor: primaryColor,
+            unselectedLabelColor: primaryColor.withOpacity(0.5),
             tabs: [
               Tab(text: l10n.pending),
               Tab(text: l10n.accepted),
@@ -127,14 +133,14 @@ class _SupplierRequestsScreenState extends State<SupplierRequestsScreen> {
                     });
 
                     if (allRequests.isEmpty) {
-                      return _buildEmptyState(context);
+                      return _buildEmptyState(context, primaryColor);
                     }
 
                     return TabBarView(
                       children: [
-                        _buildRequestList(allRequests, RequestStatus.pending),
-                        _buildRequestList(allRequests, RequestStatus.accepted),
-                        _buildRequestList(allRequests, RequestStatus.rejected),
+                        _buildRequestList(allRequests, RequestStatus.pending, primaryColor, isDark),
+                        _buildRequestList(allRequests, RequestStatus.accepted, primaryColor, isDark),
+                        _buildRequestList(allRequests, RequestStatus.rejected, primaryColor, isDark),
                       ],
                     );
                   },
@@ -147,20 +153,20 @@ class _SupplierRequestsScreenState extends State<SupplierRequestsScreen> {
     );
   }
 
-  Widget _buildRequestList(List<ServiceRequest> requests, RequestStatus status) {
+  Widget _buildRequestList(List<ServiceRequest> requests, RequestStatus status, Color primaryColor, bool isDark) {
     final filtered = requests.where((r) => r.status == status).toList();
     if (filtered.isEmpty) {
-      return _buildEmptyState(context);
+      return _buildEmptyState(context, primaryColor);
     }
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
       itemCount: filtered.length,
       itemBuilder: (_, i) =>
-          _SupplierRequestCard(request: filtered[i]),
+          _SupplierRequestCard(request: filtered[i], primaryColor: primaryColor, isDark: isDark),
     );
   }
 
-  Widget _buildEmptyState(BuildContext context) {
+  Widget _buildEmptyState(BuildContext context, Color primaryColor) {
     final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Column(
@@ -170,14 +176,14 @@ class _SupplierRequestsScreenState extends State<SupplierRequestsScreen> {
           const SizedBox(height: 16),
           Text(l10n.noResults,
               style: GoogleFonts.cairo(
-                color: Colors.white,
+                color: primaryColor,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
               )),
           const SizedBox(height: 6),
-          Text(l10n.comingSoon, // Or "Select another tab"
+          Text('لا توجد طلبات في هذا القسم حالياً',
               style: GoogleFonts.cairo(
-                color: Colors.white.withOpacity(0.4),
+                color: primaryColor.withOpacity(0.4),
                 fontSize: 13,
               )),
         ],
@@ -189,7 +195,14 @@ class _SupplierRequestsScreenState extends State<SupplierRequestsScreen> {
 // ── بطاقة طلب واحد من وجهة نظر المورد ───────────────────────
 class _SupplierRequestCard extends StatefulWidget {
   final ServiceRequest request;
-  const _SupplierRequestCard({required this.request});
+  final Color primaryColor;
+  final bool isDark;
+
+  const _SupplierRequestCard({
+    required this.request,
+    required this.primaryColor,
+    required this.isDark,
+  });
 
   @override
   State<_SupplierRequestCard> createState() => _SupplierRequestCardState();
@@ -201,14 +214,14 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
 
 
   // ── تحديث حالة الطلب ─────────────────────────────────────
-  Future<void> _updateStatus(RequestStatus newStatus) async {
+  Future<void> _updateStatus(RequestStatus newStatus, {String? rejectionReason}) async {
     setState(() => _updating = true);
     
     // التحديث المحلي الفوري لمنع اختفاء وبناء القائمة من جديد (Blinking) بسبب التأخير
     setState(() => _localStatus = newStatus); 
 
     try {
-      await RequestService().updateRequestStatus(widget.request.id!, newStatus);
+      await RequestService().updateRequestStatus(widget.request.id!, newStatus, rejectionReason: rejectionReason);
       if (!mounted) return;
 
       final l10n = AppLocalizations.of(context)!;
@@ -241,32 +254,63 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
   Future<void> _confirmAndUpdate(
       RequestStatus newStatus, String actionLabel) async {
     final l10n = AppLocalizations.of(context)!;
+    final isRejecting = newStatus == RequestStatus.rejected;
+    final reasonCtrl = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (_) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          backgroundColor: const Color(0xFF1A2332),
+      builder: (_) => AlertDialog(
+          backgroundColor: widget.isDark ? const Color(0xFF1A2332) : AppTheme.surfaceLight,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Text(
             '$actionLabel ${l10n.request}',
             style: GoogleFonts.cairo(
-                color: Colors.white, fontWeight: FontWeight.w700),
+                color: widget.primaryColor, fontWeight: FontWeight.w700),
           ),
-          content: Text(
-            '${l10n.confirmReject} "$actionLabel" ${widget.request.clientName}?',
-            style: GoogleFonts.cairo(color: Colors.white.withOpacity(0.7)),
+          content: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${l10n.confirmReject} "$actionLabel" ${widget.request.clientName}?',
+                  style: GoogleFonts.cairo(color: widget.primaryColor.withOpacity(0.7)),
+                ),
+                if (isRejecting) ...[
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: reasonCtrl,
+                    style: GoogleFonts.cairo(color: widget.primaryColor),
+                    decoration: InputDecoration(
+                      labelText: 'سبب الرفض (مطلوب)',
+                      labelStyle: GoogleFonts.cairo(color: widget.primaryColor.withOpacity(0.5)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    ),
+                    validator: (v) => v == null || v.trim().isEmpty ? 'يرجى كتابة سبب الرفض للعميل' : null,
+                    maxLines: 3,
+                  ),
+                ],
+              ],
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
               child: Text(l10n.cancel,
                   style:
-                      GoogleFonts.cairo(color: Colors.white.withOpacity(0.5))),
+                      GoogleFonts.cairo(color: widget.primaryColor.withOpacity(0.5))),
             ),
             TextButton(
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: () {
+                if (isRejecting && !formKey.currentState!.validate()) {
+                  return;
+                }
+                Navigator.pop(context, true);
+              },
               child: Text(
                 actionLabel,
                 style: GoogleFonts.cairo(
@@ -279,9 +323,10 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
             ),
           ],
         ),
-      ),
     );
-    if (confirmed == true) _updateStatus(newStatus);
+    if (confirmed == true) {
+      _updateStatus(newStatus, rejectionReason: isRejecting ? reasonCtrl.text.trim() : null);
+    }
   }
 
   @override
@@ -294,9 +339,16 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.04),
+        color: widget.isDark ? Colors.white.withOpacity(0.04) : AppTheme.surfaceLight,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: statusColor.withOpacity(0.25)),
+        border: Border.all(color: widget.isDark ? statusColor.withOpacity(0.25) : AppTheme.borderLight),
+        boxShadow: widget.isDark ? [] : [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          )
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,7 +368,7 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
                     Expanded(
                       child: Text(widget.request.requestType.label,
                           style: GoogleFonts.cairo(
-                            color: Colors.white,
+                            color: widget.primaryColor,
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                           )),
@@ -354,17 +406,20 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
                 _InfoRow(
                     icon: Icons.person_outline_rounded,
                     label: AppLocalizations.of(context)!.fullName,
-                    value: widget.request.clientName),
+                    value: widget.request.clientName,
+                    primaryColor: widget.primaryColor),
                 if (widget.request.clientPhone != null)
                   _InfoRow(
                       icon: Icons.phone_outlined,
                       label: AppLocalizations.of(context)!.phoneNumber,
-                      value: widget.request.clientPhone!),
+                      value: widget.request.clientPhone!,
+                      primaryColor: widget.primaryColor),
 
                 _InfoRow(
                     icon: Icons.location_on_outlined,
                     label: AppLocalizations.of(context)!.settings, // OR Location
-                    value: widget.request.location.address),
+                    value: widget.request.location.address,
+                    primaryColor: widget.primaryColor),
 
                 if (widget.request.concreteVolume != null)
                   _InfoRow(
@@ -372,12 +427,14 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
                       label: AppLocalizations.of(context)!.results,
                       value: '${widget.request.concreteVolume} ${AppLocalizations.of(context)!.cubicMeter} • '
                           '${widget.request.cementBags?.ceil()} ${AppLocalizations.of(context)!.cementBag} • '
-                          '${widget.request.steelTons} ${AppLocalizations.of(context)!.steelTon}'),
+                          '${widget.request.steelTons} ${AppLocalizations.of(context)!.steelTon}',
+                      primaryColor: widget.primaryColor),
 
                 _InfoRow(
                     icon: Icons.calendar_today_outlined,
                     label: AppLocalizations.of(context)!.reports,
-                    value: _formatDate(context, widget.request.createdAt)),
+                    value: _formatDate(context, widget.request.createdAt),
+                    primaryColor: widget.primaryColor),
 
                 // الملاحظات
                 if (widget.request.notes != null &&
@@ -387,13 +444,13 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.03),
+                      color: widget.isDark ? Colors.white.withOpacity(0.03) : AppTheme.bgLight,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       '💬 ${widget.request.notes!}',
                       style: GoogleFonts.cairo(
-                        color: Colors.white.withOpacity(0.6),
+                        color: widget.primaryColor.withOpacity(0.6),
                         fontSize: 12,
                         fontStyle: FontStyle.italic,
                       ),
@@ -587,11 +644,13 @@ class _SupplierRequestCardState extends State<_SupplierRequestCard> {
 class _InfoRow extends StatelessWidget {
   final IconData icon;
   final String label, value;
+  final Color primaryColor;
 
   const _InfoRow({
     required this.icon,
     required this.label,
     required this.value,
+    required this.primaryColor,
   });
 
   @override
@@ -601,17 +660,17 @@ class _InfoRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: Colors.white.withOpacity(0.35), size: 14),
+          Icon(icon, color: primaryColor.withOpacity(0.35), size: 14),
           const SizedBox(width: 8),
           Text('$label: ',
               style: GoogleFonts.cairo(
-                color: Colors.white.withOpacity(0.4),
+                color: primaryColor.withOpacity(0.5),
                 fontSize: 12,
               )),
           Expanded(
             child: Text(value,
                 style: GoogleFonts.cairo(
-                  color: Colors.white.withOpacity(0.7),
+                  color: primaryColor.withOpacity(0.8),
                   fontSize: 12,
                 )),
           ),

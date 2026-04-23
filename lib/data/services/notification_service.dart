@@ -20,7 +20,7 @@ class NotificationService {
   Future<void> init() async {
     if (_initialized) return;
 
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const android = AndroidInitializationSettings('@mipmap/launcher_icon');
     const ios = DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: true,
@@ -69,7 +69,7 @@ class NotificationService {
           color: isAccepted ? const Color(0xFF2E7D32) : const Color(0xFFB71C1C),
           enableLights: true,
           enableVibration: true,
-          icon: '@mipmap/ic_launcher',
+          icon: '@mipmap/launcher_icon',
         ),
         iOS: const DarwinNotificationDetails(
           presentAlert: true,
@@ -100,7 +100,7 @@ class NotificationService {
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
           color: Color(0xFFE8A020),
-          icon: '@mipmap/ic_launcher',
+          icon: '@mipmap/launcher_icon',
         ),
         iOS: const DarwinNotificationDetails(
           presentAlert: true,
@@ -131,7 +131,7 @@ class NotificationService {
           color: const Color(0xFF1976D2),
           enableLights: true,
           enableVibration: true,
-          icon: '@mipmap/ic_launcher',
+          icon: '@mipmap/launcher_icon',
         ),
         iOS: const DarwinNotificationDetails(
           presentAlert: true,
@@ -162,7 +162,7 @@ class NotificationService {
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
           color: const Color(0xFFFFB347),
-          icon: '@mipmap/ic_launcher',
+          icon: '@mipmap/launcher_icon',
         ),
         iOS: const DarwinNotificationDetails(
           presentAlert: true,
@@ -192,7 +192,40 @@ class NotificationService {
           importance: Importance.high,
           priority: Priority.high,
           color: const Color(0xFFBC8F24),
-          icon: '@mipmap/ic_launcher',
+          icon: '@mipmap/launcher_icon',
+        ),
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
+      ),
+    );
+  }
+
+  // ── إشعار عام (يُستخدم من NotificationListenerService) ──────
+  Future<void> showGenericNotification({
+    required String title,
+    required String body,
+    int id = 2000,
+  }) async {
+    await init();
+
+    await _plugin.show(
+      id,
+      title,
+      body,
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          'general_channel',
+          'إشعارات عامة',
+          channelDescription: 'إشعارات عامة من التطبيق',
+          importance: Importance.high,
+          priority: Priority.high,
+          color: const Color(0xFF0D47A1),
+          enableLights: true,
+          enableVibration: true,
+          icon: '@mipmap/launcher_icon',
         ),
         iOS: const DarwinNotificationDetails(
           presentAlert: true,

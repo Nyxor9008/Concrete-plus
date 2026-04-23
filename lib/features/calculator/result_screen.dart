@@ -13,8 +13,9 @@ import 'package:tiez/features/marketplace/marketplace_screen.dart';
 import '../../data/models/calculation_result.dart';
 import '../../core/utils/app_theme.dart';
 import '../../data/services/pdf_service.dart';
-import '../home/home_screen.dart';
 import '../orders/send_request_screen.dart';
+import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import '../../core/utils/l10n_helpers.dart';
 
 class ResultScreen extends StatefulWidget {
   final CalculationResult result;
@@ -49,9 +50,7 @@ class _ResultScreenState extends State<ResultScreen>
     final q = widget.result.quantities;
     final grade = widget.result.concreteGrade;
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
+    return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: SingleChildScrollView(
@@ -77,7 +76,7 @@ class _ResultScreenState extends State<ResultScreen>
                     ),
                     const Spacer(),
                     Column(children: [
-                      Text('نتائج الحساب',
+                      Text(AppLocalizations.of(context)!.resTitle,
                           style: GoogleFonts.cairo(
                               color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 18,
@@ -128,14 +127,14 @@ class _ResultScreenState extends State<ResultScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(widget.result.elementType.label,
+                            Text(localizedElementLabel(AppLocalizations.of(context)!, widget.result.elementType),
                                 style: GoogleFonts.cairo(
                                     color: Theme.of(context).colorScheme.onSurface,
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700)),
                             Text(
                               '${widget.result.reinforcementLevel.icon} '
-                              'تسليح ${widget.result.reinforcementLevel.label} • '
+                              '${AppLocalizations.of(context)!.resReinforcement(localizedReinforcementLabel(AppLocalizations.of(context)!, widget.result.reinforcementLevel))} • '
                               '${grade.fck} MPa',
                               style: GoogleFonts.cairo(
                                   color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
@@ -176,7 +175,7 @@ class _ResultScreenState extends State<ResultScreen>
                     ),
                     child: Column(
                       children: [
-                        Text('حجم الخرسانة',
+                        Text(AppLocalizations.of(context)!.resConcreteVolume,
                             style: GoogleFonts.cairo(
                                 color: Theme.of(context).brightness == Brightness.dark 
                                     ? Colors.white.withOpacity(0.6)
@@ -184,7 +183,7 @@ class _ResultScreenState extends State<ResultScreen>
                                 fontSize: 13)),
                         const SizedBox(height: 8),
                         Text(
-                          '${q.concreteWithWaste} م³',
+                          '${q.concreteWithWaste} ${AppLocalizations.of(context)!.resM3}',
                           style: GoogleFonts.cairo(
                             color: AppTheme.accent,
                             fontSize: 48,
@@ -194,7 +193,7 @@ class _ResultScreenState extends State<ResultScreen>
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'صافي: ${q.concreteVolume} م³ + هدر 5%',
+                          AppLocalizations.of(context)!.resNetVolume(q.concreteVolume.toString()),
                           style: GoogleFonts.cairo(
                               color: Theme.of(context).brightness == Brightness.dark
                                   ? Colors.white.withOpacity(0.4)
@@ -208,7 +207,7 @@ class _ResultScreenState extends State<ResultScreen>
                 const SizedBox(height: 16),
 
                 // ── Materials Grid ────────────────────────────────
-                Text('الكميات المطلوبة',
+                Text(AppLocalizations.of(context)!.resRequiredQuantities,
                     style: GoogleFonts.cairo(
                         color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 16,
@@ -225,43 +224,43 @@ class _ResultScreenState extends State<ResultScreen>
                   children: [
                     _MaterialCard(
                       icon: '🏭',
-                      label: 'أسمنت',
-                      value: '${q.cementKg} كجم',
-                      sub: '${q.cementBags.ceil()} كيس (50 كجم)',
+                      label: AppLocalizations.of(context)!.resCement,
+                      value: '${q.cementKg} ${AppLocalizations.of(context)!.resKg}',
+                      sub: '${q.cementBags.ceil()} ${AppLocalizations.of(context)!.resBag}',
                       color: Colors.grey.shade400,
                     ),
                     _MaterialCard(
                       icon: '🏖️',
-                      label: 'رمل',
-                      value: '${q.sandM3} م³',
-                      sub: '${q.sandKg} كجم',
+                      label: AppLocalizations.of(context)!.resSand,
+                      value: '${q.sandM3} ${AppLocalizations.of(context)!.resM3}',
+                      sub: '${q.sandKg} ${AppLocalizations.of(context)!.resKg}',
                       color: Colors.amber.shade300,
                     ),
                     _MaterialCard(
                       icon: '🪨',
-                      label: 'حصى',
-                      value: '${q.gravelM3} م³',
-                      sub: '${q.gravelKg} كجم',
+                      label: AppLocalizations.of(context)!.resGravel,
+                      value: '${q.gravelM3} ${AppLocalizations.of(context)!.resM3}',
+                      sub: '${q.gravelKg} ${AppLocalizations.of(context)!.resKg}',
                       color: Colors.brown.shade300,
                     ),
                     _MaterialCard(
                       icon: '💧',
-                      label: 'ماء',
-                      value: '${q.waterLitres} لتر',
-                      sub: 'نسبة م/أ: ${widget.result.concreteGrade.wcRatio}',
+                      label: AppLocalizations.of(context)!.resWater,
+                      value: '${q.waterLitres} ${AppLocalizations.of(context)!.resLiter}',
+                      sub: AppLocalizations.of(context)!.resWcRatio(widget.result.concreteGrade.wcRatio.toString()),
                       color: Colors.blue.shade300,
                     ),
                     _MaterialCard(
                       icon: '🔩',
-                      label: 'حديد تسليح',
-                      value: '${q.steelTons} طن',
-                      sub: '${q.steelKg} كجم',
+                      label: AppLocalizations.of(context)!.resSteel,
+                      value: '${q.steelTons} ${AppLocalizations.of(context)!.resTon}',
+                      sub: '${q.steelKg} ${AppLocalizations.of(context)!.resKg}',
                       color: Colors.red.shade300,
                     ),
                     _MaterialCard(
                       icon: '📊',
-                      label: 'نسبة الخلط',
-                      value: 'W/C = ${widget.result.concreteGrade.wcRatio}',
+                      label: AppLocalizations.of(context)!.resMixRatio,
+                      value: AppLocalizations.of(context)!.resWcRatio(widget.result.concreteGrade.wcRatio.toString()),
                       sub: 'ACI 211.1',
                       color: AppTheme.accent,
                     ),
@@ -280,7 +279,7 @@ class _ResultScreenState extends State<ResultScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('الأبعاد المُدخلة',
+                      Text(AppLocalizations.of(context)!.resInputDimensions,
                           style: GoogleFonts.cairo(
                               color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
                               fontSize: 12,
@@ -299,7 +298,7 @@ class _ResultScreenState extends State<ResultScreen>
                                   ),
                                   child: Text(
                                     // '${e.key}: ${e.value} م',
-                                    '${e.key}: ${e.value}${e.key=='count'?'':'م'}',
+                                    '${e.key}: ${e.value}${e.key=='count'?'':AppLocalizations.of(context)!.dimUnitMeter}',
 
                                     style: GoogleFonts.cairo(
                                         color: Theme.of(context).colorScheme.onSurface, fontSize: 12),
@@ -313,52 +312,30 @@ class _ResultScreenState extends State<ResultScreen>
                 const SizedBox(height: 24),
 
                 // ── Action Buttons ────────────────────────────────
-                Row(
-                  children: [
-                    Expanded(
-                      child: _ActionButton(
-                        icon: Icons.picture_as_pdf_rounded,
-                        label: 'تصدير PDF',
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.white.withOpacity(0.15)
-                            : Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
-                        textColor: Theme.of(context).colorScheme.onSurface,
-                        onTap: () async {
-                          try {
-                            await PdfService.shareReport(widget.result);
-                          } catch (e) {
-                            if (!mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                              content: Text('فشل تصدير التقرير: $e',
-                                  style: GoogleFonts.cairo()),
-                              backgroundColor: AppTheme.error,
-                            ));
-                          }
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _ActionButton(
-                        icon: Icons.home_rounded,
-                        label: 'الرئيسية',
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.white.withOpacity(0.15)
-                            : Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
-                        textColor: Theme.of(context).colorScheme.onSurface,
-                        onTap: () => Navigator.pushAndRemoveUntil(
-                          context,
-                          MaterialPageRoute(builder: (_) => const HomeScreen()),
-                          (_) => false,
-                        ),
-                      ),
-                    ),
-                  ],
+                _ActionButton(
+                  icon: Icons.picture_as_pdf_rounded,
+                  label: AppLocalizations.of(context)!.resExportPdf,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white.withOpacity(0.15)
+                      : Theme.of(context).colorScheme.onSurface.withOpacity(0.08),
+                  textColor: Theme.of(context).colorScheme.onSurface,
+                  onTap: () async {
+                    try {
+                      await PdfService.shareReport(widget.result);
+                    } catch (e) {
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(AppLocalizations.of(context)!.resExportFailed(e.toString()),
+                            style: GoogleFonts.cairo()),
+                        backgroundColor: AppTheme.error,
+                      ));
+                    }
+                  },
                 ),
                 const SizedBox(height: 12),
                 _ActionButton(
                   icon: Icons.compare_arrows_rounded,
-                  label: 'مقارنة الموردين (أسعار المواد)',
+                  label: AppLocalizations.of(context)!.resCompareSuppliers,
                   color: AppTheme.accent,
                   textColor: Colors.white,
                   onTap: () {
@@ -396,7 +373,7 @@ class _ResultScreenState extends State<ResultScreen>
                         const Icon(Icons.send_rounded,
                             color: Color(0xFF2E7D32), size: 18),
                         const SizedBox(width: 8),
-                        Text('إرسال طلب للمورد',
+                        Text(AppLocalizations.of(context)!.resSendToSupplier,
                             style: GoogleFonts.cairo(
                               color: const Color(0xFF2E7D32),
                               fontSize: 13,
@@ -411,7 +388,6 @@ class _ResultScreenState extends State<ResultScreen>
             ),
           ),
         ),
-      ),
     );
   }
 }

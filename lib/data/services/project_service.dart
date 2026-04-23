@@ -28,6 +28,16 @@ class ProjectService {
               .map(CalculationResult.fromFirestore)
               .toList());
 
+  // ── Get ALL projects (Admin only) ─────────────────────────────
+  Stream<List<CalculationResult>> allProjectsStream() =>
+      _db
+          .collection(_col)
+          .orderBy('createdAt', descending: true)
+          .snapshots()
+          .map((s) => s.docs
+              .map(CalculationResult.fromFirestore)
+              .toList());
+
   // ── Get single project ────────────────────────────────────────
   Future<CalculationResult?> getProject(String id) async {
     final doc = await _db.collection(_col).doc(id).get();

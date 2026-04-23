@@ -61,6 +61,7 @@ class AppUser {
   // ✅ حقول جديدة — مضافة كـ fields حقيقية وليس getters
   final bool emailVerified;
   final String? photoUrl;
+  final DateTime? lastActiveAt; // ✅ آخر ظهور
 
   const AppUser({
     required this.uid,
@@ -73,6 +74,7 @@ class AppUser {
     this.supplierStatus,
     this.emailVerified = false, // ✅ القيمة الافتراضية false
     this.photoUrl,              // ✅ اختياري
+    this.lastActiveAt,
   });
 
   // ── Convenience ───────────────────────────────────────────────
@@ -94,6 +96,7 @@ class AppUser {
     bool? emailVerified,
     bool? isActive,
     SupplierStatus? supplierStatus,
+    DateTime? lastActiveAt,
   }) {
     return AppUser(
       uid: uid,
@@ -106,6 +109,7 @@ class AppUser {
       supplierStatus: supplierStatus ?? this.supplierStatus,
       emailVerified: emailVerified ?? this.emailVerified,
       photoUrl: photoUrl ?? this.photoUrl,
+      lastActiveAt: lastActiveAt ?? this.lastActiveAt,
     );
   }
 
@@ -121,6 +125,7 @@ class AppUser {
     'supplierStatus': supplierStatus?.name,
     'emailVerified': emailVerified, // ✅
     'photoUrl': photoUrl,           // ✅
+    'lastActiveAt': lastActiveAt != null ? Timestamp.fromDate(lastActiveAt!) : null,
   };
 
   factory AppUser.fromFirestore(DocumentSnapshot doc) {
@@ -148,6 +153,7 @@ class AppUser {
       supplierStatus: supplierStatus,
       emailVerified: data['emailVerified'] ?? false, // ✅
       photoUrl: data['photoUrl'],                    // ✅
+      lastActiveAt: (data['lastActiveAt'] as Timestamp?)?.toDate(),
     );
   }
 }

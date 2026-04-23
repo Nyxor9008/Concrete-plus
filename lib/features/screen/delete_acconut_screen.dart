@@ -47,9 +47,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
+    return Scaffold(
         backgroundColor: AppTheme.surface,
         appBar: AppBar(
           title: const Text('حذف الحساب'),
@@ -205,7 +203,6 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
             ],
           ),
         ),
-      ),
     );
   }
 }

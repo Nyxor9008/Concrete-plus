@@ -5,6 +5,7 @@
 // ============================================================
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import '../models/app_user.dart';
 import '../models/supplier_product.dart';
 import '../models/supplier_review.dart';
@@ -71,7 +72,9 @@ class SupplierService {
   // ── إضافة أو تحديث سعر مادة ──────────────────────────────
   // upsert = إذا وُجد المنتج نحدّثه، وإلا ننشئه
   Future<void> upsertProduct(SupplierProduct product) async {
-    if (product.id != null) {
+    final bool isUpdate = product.id != null;
+
+    if (isUpdate) {
       // تحديث منتج موجود
       await _db
           .collection(_productsCol)
@@ -80,6 +83,61 @@ class SupplierService {
     } else {
       // إضافة منتج جديد
       await _db.collection(_productsCol).add(product.toFirestore());
+    }
+
+    // ── إرسال إشعار لجميع العملاء المفعّلين ──────────────────
+    await _notifyClientsAboutPriceChange(
+      supplierName: product.supplierName,
+      materialLabel: product.materialType.label,
+      price: product.pricePerUnit,
+      unit: product.materialType.defaultUnit,
+      isUpdate: isUpdate,
+    );
+  }
+
+  // ── إشعار العملاء بتغيير/إضافة سعر ─────────────────────────
+  Future<void> _notifyClientsAboutPriceChange({
+    required String supplierName,
+    required String materialLabel,
+    required double price,
+    required String unit,
+    required bool isUpdate,
+  }) async {
+    try {
+      // جلب جميع العملاء المفعّلين
+      final clientsSnap = await _db
+          .collection(_usersCol)
+          .where('role', isEqualTo: 'client')
+          .where('isActive', isEqualTo: true)
+          .get();
+
+      if (clientsSnap.docs.isEmpty) return;
+
+      final notifDB = NotificationServiceDB();
+      final now = DateTime.now();
+
+      final title = isUpdate ? '💰 تحديث سعر' : '🆕 سعر جديد';
+      final body = isUpdate
+          ? 'قام $supplierName بتحديث سعر $materialLabel إلى $price / $unit'
+          : 'أضاف $supplierName سعر $materialLabel بقيمة $price / $unit';
+
+      // إرسال إشعار لكل عميل (batch للأداء)
+      final futures = clientsSnap.docs.map((doc) {
+        return notifDB.addNotification(
+          AppNotification(
+            userId: doc.id,
+            type: AppNotificationType.priceUpdated,
+            title: title,
+            body: body,
+            createdAt: now,
+          ),
+        );
+      });
+
+      await Future.wait(futures);
+    } catch (e) {
+      // طباعة الخطأ للتصحيح — لا نريد أن يفشل حفظ السعر بسبب الإشعارات
+      debugPrint('⚠️ خطأ في إرسال إشعارات الأسعار: $e');
     }
   }
 

@@ -54,7 +54,7 @@ class RequestService {
   // ── تحديث حالة الطلب ────────────────────────────────────
   // ✅ يُرسل إشعاراً للعميل عند القبول أو الرفض
   Future<void> updateRequestStatus(
-      String requestId, RequestStatus status) async {
+      String requestId, RequestStatus status, {String? rejectionReason}) async {
     // جلب بيانات الطلب أولاً للحصول على اسم العميل والمورد
     final doc = await _db.collection(_collection).doc(requestId).get();
     final request = ServiceRequest.fromFirestore(doc);
@@ -63,6 +63,7 @@ class RequestService {
     await _db.collection(_collection).doc(requestId).update({
       'status': status.name,
       'updatedAt': FieldValue.serverTimestamp(),
+      if (rejectionReason != null) 'rejectionReason': rejectionReason,
     });
 
     // ✅ إرسال إشعار للعميل عند القبول أو الرفض
@@ -77,9 +78,20 @@ class RequestService {
         title: isAccepted ? '✅ تم قبول طلبك' : '❌ تم رفض طلبك',
         body: isAccepted
             ? '${request.supplierName} وافق على طلبك. تواصل معه لتحديد الموعد.'
-            : '${request.supplierName} اعتذر عن تنفيذ طلبك. يمكنك إرسال طلب لمورد آخر.',
+            : (rejectionReason != null && rejectionReason.isNotEmpty
+                ? '${request.supplierName} اعتذر عن تنفيذ طلبك للأسباب التالية: $rejectionReason'
+                : '${request.supplierName} اعتذر عن تنفيذ طلبك. يمكنك إرسال طلب لمورد آخر.'),
         createdAt: DateTime.now(),
       ));
     }
+  }
+  // ── جلب كافة الطلبات (للأدمن) ─────────────────────────────
+  Stream<List<ServiceRequest>> getAllRequestsStream() {
+    return _db
+        .collection(_collection)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snap) =>
+            snap.docs.map((doc) => ServiceRequest.fromFirestore(doc)).toList());
   }
 }

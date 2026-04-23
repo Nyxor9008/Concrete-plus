@@ -8,7 +8,7 @@ import 'package:provider/provider.dart';
 class AppStrings {
   static const Map<String, Map<String, String>> _translations = {
     'ar': {
-      'appName': 'المقاولات الذكية',
+      'appName': 'خرسانة بلس',
       'dashboard': 'لوحة القيادة',
       'members': 'الأعضاء',
       'settings': 'الإعدادات',
@@ -39,7 +39,7 @@ class AppStrings {
       'cancel': 'إلغاء',
     },
     'en': {
-      'appName': 'Smart Contracting',
+      'appName': 'Concrete Plus',
       'dashboard': 'Dashboard',
       'members': 'Members',
       'settings': 'Settings',
@@ -70,7 +70,7 @@ class AppStrings {
       'cancel': 'Cancel',
     },
     'zh': {
-      'appName': '智能承包',
+      'appName': '混凝土加',
       'dashboard': '仪表板',
       'members': '成员',
       'settings': '设置',
@@ -101,7 +101,7 @@ class AppStrings {
       'cancel': '取消',
     },
     'fr': {
-      'appName': 'Smart Contracting',
+      'appName': 'Concrete Plus',
       'dashboard': 'Tableau de bord',
       'members': 'Membres',
       'settings': 'Paramètres',

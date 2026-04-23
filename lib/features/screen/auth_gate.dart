@@ -4,8 +4,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:tiez/features/home/main_shell.dart';          // ✅ تغيّر
-import 'package:tiez/features/supplier/supplier_dashboard_screen.dart';
+import 'package:tiez/features/home/main_shell.dart';
+import 'package:tiez/features/supplier/supplier_main_shell.dart';
 import '../../core/utils/app_theme.dart';
 import '../../core/widgets/auth_widgets.dart';
 import '../../data/models/app_user.dart';
@@ -50,7 +50,7 @@ class AuthGate extends StatelessWidget {
           case UserRole.admin:
             return const AdminUsersScreen();
           case UserRole.supplier:
-            return const SupplierDashboardScreen();
+            return const SupplierMainShell(); // ✅ تم التحديث لفتح القائمة السفلية
           case UserRole.client:
             return const MainShell(); // ✅ الآن يفتح الشريط السفلي
         }
@@ -65,14 +65,14 @@ class _SplashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.surface,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const AppLogo(size: 80),
             const SizedBox(height: 32),
-            const CircularProgressIndicator(color: AppTheme.primary),
+            CircularProgressIndicator(color: Theme.of(context).colorScheme.primary),
           ],
         ),
       ),
@@ -86,10 +86,8 @@ class _SupplierPendingScreen extends StatelessWidget {
   const _SupplierPendingScreen({required this.userName});
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: AppTheme.surface,
+    return Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(32),
@@ -133,7 +131,6 @@ class _SupplierPendingScreen extends StatelessWidget {
             ),
           ),
         ),
-      ),
     );
   }
 }
@@ -144,10 +141,8 @@ class _SupplierRejectedScreen extends StatelessWidget {
   const _SupplierRejectedScreen({required this.userName});
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: AppTheme.surface,
+    return Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(32),
@@ -190,7 +185,6 @@ class _SupplierRejectedScreen extends StatelessWidget {
             ),
           ),
         ),
-      ),
     );
   }
 }
@@ -201,10 +195,8 @@ class _SuspendedScreen extends StatelessWidget {
   const _SuspendedScreen({required this.userName});
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: AppTheme.surface,
+    return Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(32),
@@ -235,7 +227,6 @@ class _SuspendedScreen extends StatelessWidget {
             ),
           ),
         ),
-      ),
     );
   }
 }

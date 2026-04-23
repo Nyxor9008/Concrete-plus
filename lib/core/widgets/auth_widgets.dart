@@ -1,10 +1,5 @@
 // ============================================================
-// auth_widgets.dart
-// Shared reusable widgets for all authentication screens.
-//
-// References:
-//   - Flutter widget best practices: https://docs.flutter.dev/ui/widgets
-//   - Material 3 components: https://m3.material.io/components
+// auth_widgets.dart  — Professional Auth UI Components
 // ============================================================
 
 import 'package:flutter/material.dart';
@@ -12,33 +7,74 @@ import 'package:google_fonts/google_fonts.dart';
 import '../utils/app_theme.dart';
 
 // ── App Logo ──────────────────────────────────────────────────
-// ── App Logo ──────────────────────────────────────────────────
 class AppLogo extends StatelessWidget {
   final double size;
   const AppLogo({super.key, this.size = 80});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: const Color(0xFF1A1D23),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Icon badge
+        Container(
+          width: size * 0.9,
+          height: size * 0.9,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: isDark
+                  ? [AppTheme.primaryLight, AppTheme.primary]
+                  : [AppTheme.primary, AppTheme.primaryLighter],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(size * 0.22),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.primary.withOpacity(isDark ? 0.5 : 0.25),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Center(
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          child: Icon(Icons.home_work_rounded, color: Colors.white, size: size * 0.45),
+          child: Center(
+            child: Icon(
+              Icons.construction_rounded,
+              color: AppTheme.accent,
+              size: size * 0.48,
+            ),
+          ),
         ),
-      ),
+        const SizedBox(height: 14),
+        // App name with gold gradient
+        ShaderMask(
+          shaderCallback: (bounds) => const LinearGradient(
+            colors: [Color(0xFFB8860B), Color(0xFFD4AF37), Color(0xFFFFD700), Color(0xFFD4AF37), Color(0xFFB8860B)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ).createShader(bounds),
+          child: Text(
+            'خرسانة بلس',
+            style: GoogleFonts.cairo(
+              fontSize: size * 0.42,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
+              letterSpacing: 1,
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          height: 2,
+          width: size * 1.6,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Colors.transparent, Color(0xFFD4AF37), Colors.transparent],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -58,19 +94,23 @@ class AuthHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final color = isDark ? const Color(0xFFE2EAF4) : AppTheme.textPrimary;
+    final mutedColor = isDark ? const Color(0xFF64748B) : AppTheme.textSecondary;
+
     return Column(
       children: [
         if (showLogo) ...[
           const AppLogo(),
-          const SizedBox(height: 32),
+          const SizedBox(height: 28),
         ],
         Text(
-          title, 
+          title,
           style: GoogleFonts.cairo(
-            color: Colors.white,
-            fontSize: 32,
+            color: color,
+            fontSize: 28,
             fontWeight: FontWeight.w900,
-            letterSpacing: -0.5,
+            height: 1.2,
           ),
           textAlign: TextAlign.center,
         ),
@@ -78,9 +118,9 @@ class AuthHeader extends StatelessWidget {
         Text(
           subtitle,
           style: GoogleFonts.cairo(
-            color: Colors.white.withValues(alpha: 0.5),
+            color: mutedColor,
             fontSize: 14,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
           textAlign: TextAlign.center,
         ),
@@ -124,17 +164,32 @@ class AppTextField extends StatefulWidget {
 
 class _AppTextFieldState extends State<AppTextField> {
   late bool _obscured;
+  final _focusNode = FocusNode();
+  bool _isFocused = false;
 
   @override
   void initState() {
     super.initState();
     _obscured = widget.obscure;
+    _focusNode.addListener(() => setState(() => _isFocused = _focusNode.hasFocus));
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final onSurface = isDark ? const Color(0xFFE2EAF4) : AppTheme.textPrimary;
+    final mutedColor = isDark ? const Color(0xFF64748B) : AppTheme.textSecondary;
+    final focusColor = isDark ? AppTheme.accentLight : AppTheme.primary;
+
     return TextFormField(
       controller: widget.controller,
+      focusNode: _focusNode,
       obscureText: _obscured,
       keyboardType: widget.keyboardType,
       textInputAction: widget.textInputAction,
@@ -142,21 +197,46 @@ class _AppTextFieldState extends State<AppTextField> {
       onFieldSubmitted: widget.onFieldSubmitted,
       enabled: widget.enabled,
       maxLines: widget.obscure ? 1 : widget.maxLines,
-      style: GoogleFonts.cairo(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
-      textDirection: TextDirection.rtl,
+      style: GoogleFonts.cairo(
+        color: onSurface,
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+      ),
+      
       decoration: InputDecoration(
         labelText: widget.label,
         hintText: widget.hint,
-        labelStyle: GoogleFonts.cairo(color: Colors.white.withValues(alpha: 0.5)),
-        hintStyle: GoogleFonts.cairo(color: Colors.white.withValues(alpha: 0.3)),
-        suffixIcon: widget.prefixIcon != null 
-            ? Icon(widget.prefixIcon, color: Colors.white.withValues(alpha: 0.5), size: 22) 
+        floatingLabelBehavior: FloatingLabelBehavior.auto,
+        labelStyle: GoogleFonts.cairo(
+          color: _isFocused ? focusColor : mutedColor,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+        hintStyle: GoogleFonts.cairo(color: mutedColor.withOpacity(0.5), fontSize: 13),
+        // icon on the right side (RTL)
+        suffixIcon: widget.prefixIcon != null
+            ? Container(
+                margin: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: _isFocused
+                      ? focusColor.withOpacity(0.1)
+                      : (isDark ? const Color(0xFF1A2A40) : AppTheme.bgLight),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  widget.prefixIcon,
+                  color: _isFocused ? focusColor : mutedColor,
+                  size: 20,
+                ),
+              )
             : null,
+        // show/hide password on the left side
         prefixIcon: widget.obscure
             ? IconButton(
                 icon: Icon(
                   _obscured ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                  color: Colors.white.withValues(alpha: 0.3),
+                  color: mutedColor,
                   size: 20,
                 ),
                 onPressed: () => setState(() => _obscured = !_obscured),
@@ -184,29 +264,41 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return SizedBox(
       width: double.infinity,
-      height: 56,
+      height: 54,
       child: ElevatedButton(
         onPressed: loading ? null : onPressed,
-        style: Theme.of(context).elevatedButtonTheme.style,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: isDark ? AppTheme.accent : AppTheme.primary,
+          foregroundColor: isDark ? Colors.black : Colors.white,
+          disabledBackgroundColor: (isDark ? AppTheme.accent : AppTheme.primary).withOpacity(0.35),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          elevation: loading ? 0 : 2,
+          shadowColor: (isDark ? AppTheme.accent : AppTheme.primary).withOpacity(0.3),
+          textStyle: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w700),
+          padding: EdgeInsets.zero,
+        ),
         child: loading
-            ? const SizedBox(
+            ? SizedBox(
                 width: 24,
                 height: 24,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.5,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    isDark ? Colors.black : Colors.white,
+                  ),
                 ),
               )
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (icon != null) ...[
-                    Icon(icon, size: 22),
-                    const SizedBox(width: 10),
+                    Icon(icon, size: 20),
+                    const SizedBox(width: 8),
                   ],
-                  Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  Text(label, style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w700)),
                 ],
               ),
       ),
@@ -229,7 +321,8 @@ class SecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primaryColor = color ?? Theme.of(context).colorScheme.primary;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryColor = color ?? (isDark ? AppTheme.accent : AppTheme.primary);
     return SizedBox(
       width: double.infinity,
       height: 54,
@@ -238,10 +331,10 @@ class SecondaryButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           side: BorderSide(color: primaryColor, width: 1.5),
           foregroundColor: primaryColor,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           textStyle: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w600),
         ),
-        child: Text(label),
+        child: Text(label, style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w600)),
       ),
     );
   }
@@ -254,23 +347,29 @@ class ErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final errorColor = Theme.of(context).colorScheme.error;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: errorColor.withOpacity(0.1),
-        border: Border.all(color: errorColor.withOpacity(0.3)),
-        borderRadius: BorderRadius.circular(8),
+        color: AppTheme.errorLight,
+        border: Border.all(color: AppTheme.error.withOpacity(0.35)),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
-          Icon(Icons.error_outline, color: errorColor, size: 20),
-          const SizedBox(width: 10),
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: AppTheme.error.withOpacity(0.15),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.error_outline_rounded, color: AppTheme.error, size: 18),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               message,
-              style: GoogleFonts.cairo(color: errorColor, fontSize: 13, fontWeight: FontWeight.w600),
+              style: GoogleFonts.cairo(color: AppTheme.error, fontSize: 13, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -286,22 +385,28 @@ class SuccessBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final successColor = AppTheme.success; // Success is okay as static if not in scheme, but let's be safe
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: successColor.withOpacity(0.1),
-        border: Border.all(color: successColor.withOpacity(0.3)),
-        borderRadius: BorderRadius.circular(8),
+        color: AppTheme.successLight,
+        border: Border.all(color: AppTheme.success.withOpacity(0.35)),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
-          Icon(Icons.check_circle_outline, color: successColor, size: 20),
-          const SizedBox(width: 10),
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: AppTheme.success.withOpacity(0.15),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.check_circle_outline_rounded, color: AppTheme.success, size: 18),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               message,
-              style: GoogleFonts.cairo(color: successColor, fontSize: 13, fontWeight: FontWeight.w600),
+              style: GoogleFonts.cairo(color: AppTheme.success, fontSize: 13, fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -328,8 +433,8 @@ class PasswordStrengthBar extends StatelessWidget {
     switch (_strength) {
       case 0:
       case 1: return AppTheme.error;
-      case 2: return Colors.orange;
-      case 3: return Colors.amber;
+      case 2: return AppTheme.warning;
+      case 3: return const Color(0xFF84CC16);
       case 4: return AppTheme.success;
       default: return AppTheme.error;
     }
@@ -338,10 +443,10 @@ class PasswordStrengthBar extends StatelessWidget {
   String get _label {
     switch (_strength) {
       case 0:
-      case 1: return 'ضعيفة';
+      case 1: return 'ضعيفة جداً';
       case 2: return 'مقبولة';
       case 3: return 'جيدة';
-      case 4: return 'قوية';
+      case 4: return 'قوية جداً';
       default: return '';
     }
   }
@@ -349,31 +454,42 @@ class PasswordStrengthBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (password.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 8),
-        Row(
-          children: List.generate(4, (i) {
-            final filled = i < _strength;
-            return Expanded(
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 2),
-                height: 4,
-                decoration: BoxDecoration(
-                  color: filled ? _color : Theme.of(context).dividerColor,
-                  borderRadius: BorderRadius.circular(2),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: List.generate(4, (i) {
+              final filled = i < _strength;
+              return Expanded(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: filled ? _color : (isDark ? const Color(0xFF1A2A40) : AppTheme.borderLight),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
+              );
+            }),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(Icons.shield_outlined, size: 12, color: _color),
+              const SizedBox(width: 4),
+              Text(
+                'قوة كلمة المرور: $_label',
+                style: GoogleFonts.cairo(fontSize: 12, color: _color, fontWeight: FontWeight.w600),
               ),
-            );
-          }),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'قوة كلمة المرور: $_label',
-          style: GoogleFonts.cairo(fontSize: 12, color: _color, fontWeight: FontWeight.w600),
-        ),
-      ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -401,24 +517,24 @@ class RoleSelectorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = AppTheme.roleColor(role);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: selected 
-              ? color.withOpacity(isDark ? 0.2 : 0.08) 
-              : Theme.of(context).cardColor,
+          color: selected
+              ? color.withOpacity(isDark ? 0.15 : 0.06)
+              : (isDark ? AppTheme.cardDark : Colors.white),
           border: Border.all(
-            color: selected ? color : Theme.of(context).dividerColor,
+            color: selected ? color : (isDark ? AppTheme.borderDark : AppTheme.borderLight),
             width: selected ? 2 : 1,
           ),
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: selected ? [
-            BoxShadow(color: color.withOpacity(0.2), blurRadius: 8, offset: const Offset(0, 4))
-          ] : null,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: selected
+              ? [BoxShadow(color: color.withOpacity(0.18), blurRadius: 12, offset: const Offset(0, 4))]
+              : null,
         ),
         child: Column(
           children: [
@@ -436,7 +552,7 @@ class RoleSelectorCard extends StatelessWidget {
             Text(
               description,
               style: GoogleFonts.cairo(
-                fontSize: 11, 
+                fontSize: 11,
                 color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
               ),
               textAlign: TextAlign.center,
@@ -450,20 +566,26 @@ class RoleSelectorCard extends StatelessWidget {
   }
 }
 
-// ── Section Divider ───────────────────────────────────────────
+// ── Or Divider ────────────────────────────────────────────────
 class OrDivider extends StatelessWidget {
   const OrDivider({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final color = isDark ? const Color(0xFF1A3050) : AppTheme.borderLight;
+    final textColor = isDark ? const Color(0xFF475569) : AppTheme.textMuted;
     return Row(
       children: [
-        const Expanded(child: Divider()),
+        Expanded(child: Divider(color: color, thickness: 1)),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text('أو', style: Theme.of(context).textTheme.bodyMedium),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Text(
+            'أو',
+            style: GoogleFonts.cairo(color: textColor, fontSize: 13, fontWeight: FontWeight.w600),
+          ),
         ),
-        const Expanded(child: Divider()),
+        Expanded(child: Divider(color: color, thickness: 1)),
       ],
     );
   }
@@ -483,7 +605,7 @@ class LoadingOverlay extends StatelessWidget {
         child,
         if (visible)
           Container(
-            color: Colors.black.withOpacity(0.4),
+            color: Colors.black.withOpacity(0.45),
             child: const Center(
               child: CircularProgressIndicator(
                 valueColor: AlwaysStoppedAnimation<Color>(AppTheme.accent),

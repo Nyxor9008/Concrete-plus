@@ -17,6 +17,7 @@ import '../../data/services/quote_service.dart';
 import '../../data/services/notification_service.dart';
 import 'supplier_detail_screen.dart';
 import 'comparison_screen.dart';
+import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 
 class MarketplaceScreen extends StatefulWidget {
   // الكميات المحسوبة من CalcScreen تُمرَّر هنا مباشرة
@@ -113,7 +114,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content:
-              Text('يمكنك مقارنة 3 موردين فقط', style: GoogleFonts.cairo()),
+              Text(AppLocalizations.of(context)!.mktMaxCompare, style: GoogleFonts.cairo()),
           backgroundColor: AppTheme.primary,
         ));
       }
@@ -122,9 +123,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
+    return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Column(
@@ -149,14 +148,13 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                 icon: const Icon(Icons.compare_arrows_rounded,
                     color: Colors.white),
                 label: Text(
-                  'مقارنة (${_selectedForComparison.length})',
+                  AppLocalizations.of(context)!.mktCompareN(_selectedForComparison.length.toString()),
                   style: GoogleFonts.cairo(
                       color: Colors.white, fontWeight: FontWeight.w700),
                 ),
               )
             : null,
-      ),
-    );
+      );
   }
 
   // ── الترويسة ─────────────────────────────────────────────
@@ -184,14 +182,14 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('أسعار الموردين',
+                Text(AppLocalizations.of(context)!.mktTitle,
                     style: GoogleFonts.cairo(
                       color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                     )),
                 Text(
-                  '${_allQuotes.length} عرض سعر متاح',
+                  AppLocalizations.of(context)!.mktQuotesAvailable(_allQuotes.length.toString()),
                   style: GoogleFonts.cairo(
                     color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
                     fontSize: 12,
@@ -267,7 +265,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
             },
             style: GoogleFonts.cairo(color: Theme.of(context).colorScheme.onSurface, fontSize: 14),
             decoration: InputDecoration(
-              hintText: 'ابحث عن مورد...',
+              hintText: AppLocalizations.of(context)!.mktSearchSupplier,
               hintStyle: GoogleFonts.cairo(
                   color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3), fontSize: 14),
               prefixIcon: Icon(Icons.search_rounded,
@@ -469,7 +467,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                           .withOpacity(0.4)),
                                 ),
                                 child: Text(
-                                  '✅ الأرخص',
+                                  '✅ ${AppLocalizations.of(context)!.mktCheapest.replaceAll('✅ ', '')}',
                                   style: GoogleFonts.cairo(
                                     color: AppTheme.success,
                                     fontSize: 10,
@@ -488,7 +486,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                   color: Colors.amber, size: 14),
                               const SizedBox(width: 2),
                               Text(
-                                '${quote.overallRating.toStringAsFixed(1)} (${quote.reviewCount} تقييم)',
+                                '${quote.overallRating.toStringAsFixed(1)} (${quote.reviewCount} ${AppLocalizations.of(context)!.mktReview})',
                                 style: GoogleFonts.cairo(
                                   color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
                                   fontSize: 11,
@@ -498,7 +496,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                           )
                         else
                           Text(
-                            'لا توجد تقييمات بعد',
+                            AppLocalizations.of(context)!.mktNoReviews,
                             style: GoogleFonts.cairo(
                               color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
                               fontSize: 11,
@@ -524,7 +522,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                         ),
                       ),
                       Text(
-                        quote.includesVAT ? 'شامل الضريبة' : '+ ضريبة 15%',
+                        quote.includesVAT ? AppLocalizations.of(context)!.mktInclVat : AppLocalizations.of(context)!.mktExclVat,
                         style: GoogleFonts.cairo(
                           color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
                           fontSize: 10,
@@ -661,7 +659,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            isSelected ? 'مُختار' : 'مقارنة',
+                            isSelected ? AppLocalizations.of(context)!.mktSelected : AppLocalizations.of(context)!.mktCompare,
                             style: GoogleFonts.cairo(
                               color: isSelected
                                   ? AppTheme.accent
@@ -693,7 +691,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         const CircularProgressIndicator(color: AppTheme.accent),
         const SizedBox(height: 20),
         Text(
-          'جاري جلب أسعار الموردين...',
+          AppLocalizations.of(context)!.mktLoading,
           style: GoogleFonts.cairo(
               color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5), fontSize: 14),
         ),
@@ -710,11 +708,11 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           Icon(Icons.store_mall_directory_outlined,
               size: 72, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2)),
           const SizedBox(height: 16),
-          Text('لا توجد عروض أسعار متاحة',
+          Text(AppLocalizations.of(context)!.mktNoQuotes,
               style: GoogleFonts.cairo(
                   color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5), fontSize: 16)),
           const SizedBox(height: 8),
-          Text('لم يُدرِج أي مورد أسعاره بعد',
+          Text(AppLocalizations.of(context)!.mktNoSupplierPrices,
               style: GoogleFonts.cairo(
                   color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3), fontSize: 13)),
         ],

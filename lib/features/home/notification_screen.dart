@@ -10,6 +10,7 @@ import '../../core/utils/app_theme.dart';
 import '../../data/models/app_notification.dart';
 import '../../data/services/notification_service_db.dart';
 import '../../providers/auth_provider.dart';
+import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 
 // ✅ StatefulWidget بدل StatelessWidget
 class NotificationScreen extends StatefulWidget {
@@ -39,15 +40,16 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        body: SafeArea(
-          child: Column(
-            children: [
-              // ── الترويسة ────────────────────────────────
-              Padding(
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // ── الترويسة ────────────────────────────────
+            Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                 child: Row(
                   children: [
@@ -57,24 +59,24 @@ class _NotificationScreenState extends State<NotificationScreen> {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.08),
+                          color: onSurface.withOpacity(0.08),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.arrow_forward_ios_rounded,
-                            color: Colors.white, size: 18),
+                        child: Icon(Icons.arrow_forward_ios_rounded,
+                            color: onSurface, size: 18),
                       ),
                     ),
                     const SizedBox(width: 14),
-                    Text('الإشعارات',
+                    Text(AppLocalizations.of(context)!.notificationsTitle,
                         style: GoogleFonts.cairo(
-                          color: Colors.white,
+                          color: onSurface,
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                         )),
                     const Spacer(),
                     TextButton(
                       onPressed: () => _svc.markAllAsRead(_userId),
-                      child: Text('قراءة الكل',
+                      child: Text(AppLocalizations.of(context)!.readAll,
                           style: GoogleFonts.cairo(
                             color: AppTheme.accent,
                             fontSize: 13,
@@ -148,11 +150,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
             ],
           ),
         ),
-      ),
     );
   }
 
   Widget _buildEmptyState() {
+    final onSurface = Theme.of(context).colorScheme.onSurface;
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -161,23 +163,23 @@ class _NotificationScreenState extends State<NotificationScreen> {
             width: 80,
             height: 80,
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.05),
+              color: onSurface.withOpacity(0.05),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.notifications_none_rounded,
-                color: Colors.white38, size: 36),
+            child: Icon(Icons.notifications_none_rounded,
+                color: onSurface.withOpacity(0.38), size: 36),
           ),
           const SizedBox(height: 16),
-          Text('لا توجد إشعارات',
+          Text(AppLocalizations.of(context)!.noNotifications,
               style: GoogleFonts.cairo(
-                color: Colors.white,
+                color: onSurface,
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
               )),
           const SizedBox(height: 6),
-          Text('ستظهر هنا إشعارات طلباتك وتحديثات الأسعار',
+          Text(AppLocalizations.of(context)!.notificationsHint,
               style: GoogleFonts.cairo(
-                color: Colors.white.withOpacity(0.4),
+                color: onSurface.withOpacity(0.5),
                 fontSize: 13,
               ),
               textAlign: TextAlign.center),
@@ -202,13 +204,14 @@ class _NotificationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isRead = notification.isRead;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
 
     return Dismissible(
       key: Key(notification.id ?? notification.createdAt.toString()),
       direction: DismissDirection.startToEnd,
       background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
+        alignment: AlignmentDirectional.centerEnd,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         decoration: BoxDecoration(
           color: AppTheme.error.withOpacity(0.2),
           borderRadius: BorderRadius.circular(14),
@@ -222,15 +225,14 @@ class _NotificationCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            // الإشعار غير المقروء له خلفية مميزة
             color: isRead
-                ? Colors.white.withOpacity(0.04)
-                : AppTheme.accent.withOpacity(0.08),
+                ? onSurface.withOpacity(0.06)
+                : AppTheme.accent.withOpacity(0.12),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isRead
-                  ? Colors.white.withOpacity(0.07)
-                  : AppTheme.accent.withOpacity(0.3),
+                  ? onSurface.withOpacity(0.15)
+                  : AppTheme.accent.withOpacity(0.4),
             ),
           ),
           child: Row(
@@ -259,7 +261,7 @@ class _NotificationCard extends StatelessWidget {
                     // العنوان
                     Text(notification.title,
                         style: GoogleFonts.cairo(
-                          color: Colors.white,
+                          color: onSurface,
                           fontSize: 13,
                           fontWeight:
                               isRead ? FontWeight.w500 : FontWeight.w700,
@@ -268,7 +270,7 @@ class _NotificationCard extends StatelessWidget {
                     // النص
                     Text(notification.body,
                         style: GoogleFonts.cairo(
-                          color: Colors.white.withOpacity(0.55),
+                          color: onSurface.withOpacity(0.8),
                           fontSize: 12,
                         )),
                     const SizedBox(height: 6),
@@ -276,7 +278,7 @@ class _NotificationCard extends StatelessWidget {
                     Text(
                       _formatDate(notification.createdAt),
                       style: GoogleFonts.cairo(
-                        color: Colors.white.withOpacity(0.3),
+                        color: onSurface.withOpacity(0.6),
                         fontSize: 11,
                       ),
                     ),
@@ -322,25 +324,10 @@ class _NotificationCard extends StatelessWidget {
 
   String _formatDate(DateTime dt) {
     final diff = DateTime.now().difference(dt);
-    if (diff.inMinutes < 60) return 'منذ ${diff.inMinutes} دقيقة';
-    if (diff.inHours < 24) return 'منذ ${diff.inHours} ساعة';
-    if (diff.inDays == 1) return 'أمس';
-    final months = [
-      '',
-      'يناير',
-      'فبراير',
-      'مارس',
-      'أبريل',
-      'مايو',
-      'يونيو',
-      'يوليو',
-      'أغسطس',
-      'سبتمبر',
-      'أكتوبر',
-      'نوفمبر',
-      'ديسمبر'
-    ];
-    return '${dt.day} ${months[dt.month]}';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} min';
+    if (diff.inHours < 24) return '${diff.inHours} h';
+    if (diff.inDays == 1) return 'Yesterday';
+    return '${dt.day}/${dt.month}';
   }
 }
 
